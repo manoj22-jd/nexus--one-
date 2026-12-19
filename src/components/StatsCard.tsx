@@ -1,0 +1,69 @@
+import { useEffect, useState } from 'react'
+
+type Stats = {
+  tasksDone: number
+  tasksTotal: number
+  upcomingExams: number
+  notes: number
+}
+
+function readList(key: string): any[] {
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved === null) return []
+    const parsed = JSON.parse(saved)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function readStats(): Stats {
+  const tasks = readList('nexus-one-tasks')
+  const exams = readList('nexus-one-exams')
+  const notes = readList('nexus-one-notes')
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  return {
+    tasksDone: tasks.filter((t) => t.done === true).length,
+    tasksTotal: tasks.length,
+    upcomingExams: exams.filter(
+      (e) => new Date(e.date + 'T00:00:00').getTime() >= today.getTime()
+    ).length,
+    notes: notes.length,
+  }
+}
+
+function StatsCard() {
+  const [stats, setStats] = useState<Stats>(readStats)
+
+  useEffect(() => {
+    const timer = setInterval(() => setStats(readStats()), 1000)
+    return () => clearInterval(timer)
+  }, [])
+
+  const boxes = [
+    { icon: '✅', value: stats.tasksDone + ' / ' + stats.tasksTotal, label: 'Tasks done' },
+    { icon: '🎓', value: String(stats.upcomingExams), label: 'Upcoming exams' },
+    { icon: '📝', value: String(stats.notes), label: 'Notes saved' },
+  ]
+
+  return (
+    <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {boxes.map((b) => (
+        <div
+          key={b.label}
+          className="rounded-2xl border border-purple-400/20 bg-white/5 p-4 backdrop-blur-xl"
+        >
+          <p className="text-2xl">{b.icon}</p>
+          <p className="mt-2 text-2xl font-bold text-purple-100">{b.value}</p>
+          <p className="text-xs text-purple-200/60">{b.label}</p>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+export default StatsCard

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Sidebar from './components/Sidebar'
 import TopBar from './components/TopBar'
 import WelcomeBanner from './components/WelcomeBanner'
+import StatsCard from './components/StatsCard'
 import ModuleCards from './components/ModuleCards'
 import TasksCard from './components/TasksCard'
 import ExamCard from './components/ExamCard'
@@ -27,6 +28,7 @@ function App() {
           {active === 'Home' ? (
             <>
               <WelcomeBanner />
+              <StatsCard />
               <ModuleCards search={search} onOpen={setActive} />
 
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
