@@ -7,6 +7,7 @@ import TasksCard from './components/TasksCard'
 import ExamCard from './components/ExamCard'
 import NotesCard from './components/NotesCard'
 import StudyPlanCard from './components/StudyPlanCard'
+import QuizCard from './components/QuizCard'
 import ModulePage from './components/ModulePage'
 import ChatPanel from './components/ChatPanel'
 
@@ -36,6 +37,8 @@ function App() {
                 <NotesCard />
                 <StudyPlanCard />
               </div>
+
+              <QuizCard />
             </>
           ) : (
             <ModulePage label={active} onBack={() => setActive('Home')} />
