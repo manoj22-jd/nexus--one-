@@ -5,6 +5,8 @@ type Message = {
   text: string
 }
 
+const API_URL = 'http://127.0.0.1:8000/api/v1/ai/chat'
+
 const quickQuestions = [
   "What's on my agenda?",
   'Show my top priorities',
@@ -20,20 +22,36 @@ function ChatPanel() {
     },
   ])
   const [input, setInput] = useState('')
+  const [waiting, setWaiting] = useState(false)
 
-  function send(text: string) {
+  async function send(text: string) {
     const clean = text.trim()
-    if (clean === '') return
+    if (clean === '' || waiting) return
 
-    setMessages((old) => [
-      ...old,
-      { from: 'user', text: clean },
-      {
-        from: 'ai',
-        text: 'The AI brain is not connected yet. We will build it in a later step.',
-      },
-    ])
+    setMessages((old) => [...old, { from: 'user', text: clean }])
     setInput('')
+    setWaiting(true)
+
+    let reply = ''
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: clean }),
+      })
+      if (!response.ok) {
+        reply = 'The backend returned an error (code ' + response.status + ').'
+      } else {
+        const data = await response.json()
+        reply = data.reply
+      }
+    } catch {
+      reply =
+        'I cannot reach the backend. Please check that the backend server is running.'
+    }
+
+    setMessages((old) => [...old, { from: 'ai', text: reply }])
+    setWaiting(false)
   }
 
   return (
@@ -57,6 +75,11 @@ function ChatPanel() {
             {m.text}
           </div>
         ))}
+        {waiting && (
+          <div className="max-w-[90%] rounded-2xl bg-white/10 px-3 py-2 text-sm text-purple-200/60">
+            Thinking...
+          </div>
+        )}
       </div>
 
       <div className="flex flex-wrap gap-2 px-4 pb-3">
