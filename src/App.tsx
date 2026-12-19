@@ -8,6 +8,7 @@ import ExamCard from './components/ExamCard'
 import NotesCard from './components/NotesCard'
 import StudyPlanCard from './components/StudyPlanCard'
 import QuizCard from './components/QuizCard'
+import DataCard from './components/DataCard'
 import ModulePage from './components/ModulePage'
 import ChatPanel from './components/ChatPanel'
 
@@ -38,7 +39,10 @@ function App() {
                 <StudyPlanCard />
               </div>
 
-              <QuizCard />
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                <QuizCard />
+                <DataCard />
+              </div>
             </>
           ) : (
             <ModulePage label={active} onBack={() => setActive('Home')} />
