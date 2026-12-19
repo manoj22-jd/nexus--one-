@@ -5,6 +5,8 @@ import WelcomeBanner from './components/WelcomeBanner'
 import ModuleCards from './components/ModuleCards'
 import TasksCard from './components/TasksCard'
 import ExamCard from './components/ExamCard'
+import NotesCard from './components/NotesCard'
+import StudyPlanCard from './components/StudyPlanCard'
 import ModulePage from './components/ModulePage'
 import ChatPanel from './components/ChatPanel'
 
@@ -28,6 +30,11 @@ function App() {
               <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
                 <TasksCard />
                 <ExamCard />
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                <NotesCard />
+                <StudyPlanCard />
               </div>
             </>
           ) : (
