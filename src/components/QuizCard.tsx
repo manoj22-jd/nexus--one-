@@ -7,7 +7,9 @@ type Question = {
   explain: string
 }
 
-const questions: Question[] = [
+const API_URL = 'http://127.0.0.1:8000/api/v1/learning/quiz'
+
+const builtIn: Question[] = [
   {
     q: 'How many layers does the OSI model have?',
     options: ['4', '5', '7', '9'],
@@ -40,13 +42,43 @@ const questions: Question[] = [
   },
 ]
 
+function isValidQuestion(item: any): item is Question {
+  return (
+    item !== null &&
+    typeof item === 'object' &&
+    typeof item.q === 'string' &&
+    Array.isArray(item.options) &&
+    item.options.length === 4 &&
+    Number.isInteger(item.answer) &&
+    item.answer >= 0 &&
+    item.answer <= 3 &&
+    typeof item.explain === 'string'
+  )
+}
+
 function QuizCard() {
+  const [questions, setQuestions] = useState<Question[]>(builtIn)
+  const [title, setTitle] = useState('Computer Networks')
+  const [isAI, setIsAI] = useState(false)
+
+  const [subject, setSubject] = useState('')
+  const [topic, setTopic] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [message, setMessage] = useState('')
+
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState<number | null>(null)
   const [score, setScore] = useState(0)
   const [finished, setFinished] = useState(false)
 
   const current = questions[index]
+
+  function resetProgress() {
+    setIndex(0)
+    setSelected(null)
+    setScore(0)
+    setFinished(false)
+  }
 
   function choose(i: number) {
     if (selected !== null) return
@@ -63,25 +95,124 @@ function QuizCard() {
     }
   }
 
-  function restart() {
-    setIndex(0)
-    setSelected(null)
-    setScore(0)
-    setFinished(false)
+  function useBuiltIn() {
+    setQuestions(builtIn)
+    setTitle('Computer Networks')
+    setIsAI(false)
+    setMessage('')
+    resetProgress()
+  }
+
+  async function makeAIQuiz() {
+    if (loading) return
+    if (subject.trim() === '' || topic.trim() === '') {
+      setMessage('Please type both a subject and a topic.')
+      return
+    }
+
+    setMessage('')
+    setLoading(true)
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: subject.trim(),
+          topic: topic.trim(),
+          count: 5,
+        }),
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        const list: Question[] = Array.isArray(data.questions)
+          ? data.questions.filter(isValidQuestion)
+          : []
+
+        if (list.length === 0) {
+          setMessage('The AI quiz came back in the wrong format. Please try again.')
+        } else {
+          setQuestions(list)
+          setTitle(subject.trim() + ': ' + topic.trim())
+          setIsAI(true)
+          resetProgress()
+        }
+      } else {
+        let detail = ''
+        try {
+          const body = await response.json()
+          if (typeof body.detail === 'string') detail = body.detail
+        } catch {
+          // no readable detail
+        }
+        setMessage(
+          detail !== ''
+            ? detail
+            : 'The backend returned an error (code ' + response.status + ').'
+        )
+      }
+    } catch {
+      setMessage(
+        'I cannot reach the backend. Check that the backend server is running.'
+      )
+    }
+    setLoading(false)
   }
 
   return (
     <section className="rounded-2xl border border-purple-400/20 bg-white/5 p-5 backdrop-blur-xl">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-purple-100">
-          🧪 Quick Quiz: Computer Networks
-        </h3>
+      <h3 className="mb-3 text-lg font-semibold text-purple-100">
+        🧪 Quick Quiz
+      </h3>
+
+      <div className="mb-4 flex flex-wrap gap-2">
+        <input
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Subject"
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-purple-200/40 outline-none focus:border-purple-400/60"
+        />
+        <input
+          value={topic}
+          onChange={(e) => setTopic(e.target.value)}
+          placeholder="Topic"
+          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-purple-200/40 outline-none focus:border-purple-400/60"
+        />
+        <button
+          onClick={makeAIQuiz}
+          disabled={loading}
+          className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500 disabled:opacity-50"
+        >
+          {loading ? 'Thinking...' : 'Make AI quiz'}
+        </button>
+      </div>
+
+      {message !== '' && (
+        <p className="mb-3 text-sm text-red-300">{message}</p>
+      )}
+
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-sm font-medium text-purple-200">{title}</p>
         {!finished && (
           <span className="text-xs text-purple-200/60">
             Question {index + 1} of {questions.length}
           </span>
         )}
       </div>
+
+      {isAI && (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-xs text-purple-200/60">
+            AI-written quiz. It can contain mistakes, so check important answers.
+          </p>
+          <button
+            onClick={useBuiltIn}
+            className="shrink-0 rounded-lg border border-white/10 px-2 py-1 text-xs text-purple-100 transition hover:bg-white/10"
+          >
+            Back to built-in quiz
+          </button>
+        </div>
+      )}
 
       {finished ? (
         <div className="text-center">
@@ -91,12 +222,12 @@ function QuizCard() {
           <p className="mt-2 text-sm text-purple-100/70">
             {score === questions.length
               ? 'Perfect score!'
-              : score >= 3
+              : score >= Math.ceil(questions.length * 0.6)
                 ? 'Good work. Review the ones you missed.'
                 : 'Keep practising. Try again after revising.'}
           </p>
           <button
-            onClick={restart}
+            onClick={resetProgress}
             className="mt-4 rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500"
           >
             Try again
@@ -120,7 +251,7 @@ function QuizCard() {
               }
               return (
                 <button
-                  key={opt}
+                  key={i}
                   onClick={() => choose(i)}
                   className={
                     'w-full rounded-xl border px-3 py-2 text-left text-sm transition ' +

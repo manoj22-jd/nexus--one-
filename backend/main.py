@@ -55,15 +55,41 @@ class StudyPlanResponse(BaseModel):
     days_left: int
 
 
-def ask_gemini(contents: str) -> str:
+class QuizRequest(BaseModel):
+    subject: str = Field(min_length=1, max_length=100)
+    topic: str = Field(min_length=1, max_length=200)
+    count: int = Field(default=5, ge=1, le=10)
+
+
+class QuizQuestion(BaseModel):
+    q: str
+    options: list[str]
+    answer: int
+    explain: str
+
+
+class QuizResponse(BaseModel):
+    questions: list[QuizQuestion]
+
+
+def ask_gemini(contents: str, schema=None) -> str:
     if client is None:
         raise HTTPException(status_code=503, detail="AI key is not configured")
+
+    if schema is None:
+        config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
+    else:
+        config = types.GenerateContentConfig(
+            system_instruction=SYSTEM_PROMPT,
+            response_mime_type="application/json",
+            response_schema=schema,
+        )
 
     try:
         response = client.models.generate_content(
             model=MODEL,
             contents=contents,
-            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+            config=config,
         )
         text = (response.text or "").strip()
     except Exception as error:
@@ -116,3 +142,40 @@ def study_plan(req: StudyPlanRequest):
         "- Do not promise any exam result."
     )
     return StudyPlanResponse(plan=ask_gemini(prompt), days_left=days_left)
+
+
+@app.post("/api/v1/learning/quiz", response_model=QuizResponse)
+def quiz(req: QuizRequest):
+    prompt = (
+        f"Write {req.count} multiple-choice questions for a student.\n"
+        f"Subject: {req.subject.strip()}\n"
+        f"Topic: {req.topic.strip()}\n\n"
+        "Rules:\n"
+        "- Each question has exactly 4 options.\n"
+        "- Exactly one option is correct.\n"
+        "- 'answer' is the position of the correct option, counting from 0.\n"
+        "- 'explain' is one short sentence saying why the answer is correct.\n"
+        "- Use plain text only. Only include facts you are confident about."
+    )
+    raw = ask_gemini(prompt, schema=QuizResponse)
+
+    try:
+        data = QuizResponse.model_validate_json(raw)
+    except Exception:
+        logger.error("Quiz JSON was not valid")
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned a quiz in the wrong format. Please try again.",
+        )
+
+    good = [
+        q
+        for q in data.questions
+        if q.q.strip() != "" and len(q.options) == 4 and 0 <= q.answer <= 3
+    ]
+    if not good:
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned a quiz in the wrong format. Please try again.",
+        )
+    return QuizResponse(questions=good[: req.count])
