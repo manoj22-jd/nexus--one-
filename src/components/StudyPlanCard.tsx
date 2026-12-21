@@ -5,6 +5,8 @@ type PlanDay = {
   items: string[]
 }
 
+const API_URL = 'http://127.0.0.1:8000/api/v1/learning/study-plan'
+
 function buildPlan(topics: string[], examDate: string): PlanDay[] | string {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
@@ -51,23 +53,30 @@ function buildPlan(topics: string[], examDate: string): PlanDay[] | string {
 }
 
 function StudyPlanCard() {
+  const [subject, setSubject] = useState('')
   const [topicsText, setTopicsText] = useState('')
   const [date, setDate] = useState('')
   const [plan, setPlan] = useState<PlanDay[] | null>(null)
+  const [aiLines, setAiLines] = useState<string[] | null>(null)
   const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  function getTopics() {
+    return topicsText
+      .split('\n')
+      .map((t) => t.trim())
+      .filter((t) => t !== '')
+  }
 
   function generate() {
+    setAiLines(null)
     if (date === '') {
       setPlan(null)
       setMessage('Please pick the exam date.')
       return
     }
-    const topics = topicsText
-      .split('\n')
-      .map((t) => t.trim())
-      .filter((t) => t !== '')
 
-    const result = buildPlan(topics, date)
+    const result = buildPlan(getTopics(), date)
     if (typeof result === 'string') {
       setPlan(null)
       setMessage(result)
@@ -77,11 +86,79 @@ function StudyPlanCard() {
     }
   }
 
+  async function generateAI() {
+    if (loading) return
+    setPlan(null)
+    setAiLines(null)
+
+    const topics = getTopics()
+    if (subject.trim() === '') {
+      setMessage('Please type the subject name.')
+      return
+    }
+    if (topics.length === 0) {
+      setMessage('Please enter at least one topic.')
+      return
+    }
+    if (date === '') {
+      setMessage('Please pick the exam date.')
+      return
+    }
+
+    setMessage('')
+    setLoading(true)
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subject: subject.trim(),
+          topics,
+          exam_date: date,
+        }),
+      })
+
+      if (response.ok) {
+        const data = await response.json()
+        const lines = String(data.plan)
+          .split('\n')
+          .map((l: string) => l.trim())
+          .filter((l: string) => l !== '')
+        setAiLines(lines)
+      } else {
+        let detail = ''
+        try {
+          const body = await response.json()
+          if (typeof body.detail === 'string') detail = body.detail
+        } catch {
+          // no readable detail
+        }
+        setMessage(
+          detail !== ''
+            ? detail
+            : 'The backend returned an error (code ' + response.status + ').'
+        )
+      }
+    } catch {
+      setMessage(
+        'I cannot reach the backend. Check that the backend server is running.'
+      )
+    }
+    setLoading(false)
+  }
+
   return (
     <section className="rounded-2xl border border-purple-400/20 bg-white/5 p-5 backdrop-blur-xl">
       <h3 className="mb-4 text-lg font-semibold text-purple-100">
         📅 Study Plan Generator
       </h3>
+
+      <input
+        value={subject}
+        onChange={(e) => setSubject(e.target.value)}
+        placeholder="Subject (needed for the AI plan)"
+        className="mb-2 w-full rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-purple-200/40 outline-none focus:border-purple-400/60"
+      />
 
       <textarea
         value={topicsText}
@@ -101,9 +178,16 @@ function StudyPlanCard() {
         />
         <button
           onClick={generate}
-          className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500"
+          className="rounded-xl border border-purple-400/40 bg-white/5 px-4 py-2 text-sm font-medium transition hover:bg-white/10"
         >
           Make plan
+        </button>
+        <button
+          onClick={generateAI}
+          disabled={loading}
+          className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500 disabled:opacity-50"
+        >
+          {loading ? 'Thinking...' : 'Make AI plan'}
         </button>
       </div>
 
@@ -124,6 +208,24 @@ function StudyPlanCard() {
             </li>
           ))}
         </ul>
+      )}
+
+      {aiLines !== null && (
+        <div className="mt-4">
+          <p className="mb-2 text-xs text-purple-200/60">
+            AI-written plan. Check it before you follow it.
+          </p>
+          <ul className="space-y-2">
+            {aiLines.map((line, i) => (
+              <li
+                key={i}
+                className="rounded-xl bg-white/5 px-3 py-2 text-sm text-white"
+              >
+                {line}
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </section>
   )
