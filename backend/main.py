@@ -4,7 +4,7 @@ from datetime import date
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from google import genai
 from google.genai import types
@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field
 
 load_dotenv(Path(__file__).parent / ".env")
 
-from auth import router as auth_router  # noqa: E402
+from auth import require_user, router as auth_router  # noqa: E402
 from db import init_db  # noqa: E402
 
 API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -120,12 +120,12 @@ def health():
 
 
 @app.post("/api/v1/ai/chat", response_model=ChatResponse)
-def chat(req: ChatRequest):
+def chat(req: ChatRequest, user=Depends(require_user)):
     return ChatResponse(reply=ask_gemini(req.message.strip()))
 
 
 @app.post("/api/v1/learning/study-plan", response_model=StudyPlanResponse)
-def study_plan(req: StudyPlanRequest):
+def study_plan(req: StudyPlanRequest, user=Depends(require_user)):
     days_left = (req.exam_date - date.today()).days
     if days_left < 1 or days_left > 365:
         raise HTTPException(
@@ -153,7 +153,7 @@ def study_plan(req: StudyPlanRequest):
 
 
 @app.post("/api/v1/learning/quiz", response_model=QuizResponse)
-def quiz(req: QuizRequest):
+def quiz(req: QuizRequest, user=Depends(require_user)):
     prompt = (
         f"Write {req.count} multiple-choice questions for a student.\n"
         f"Subject: {req.subject.strip()}\n"

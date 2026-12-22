@@ -165,3 +165,7 @@ def me(authorization: str | None = Header(default=None)):
     if row is None:
         raise HTTPException(status_code=401, detail="Not signed in")
     return UserOut(id=row["id"], email=row["email"], name=row["name"])
+
+
+def require_user(authorization: str | None = Header(default=None)) -> UserOut:
+    return me(authorization)

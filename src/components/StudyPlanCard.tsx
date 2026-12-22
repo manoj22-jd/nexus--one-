@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { authHeaders } from '../authToken'
 
 type PlanDay = {
   label: string
@@ -110,7 +110,7 @@ function StudyPlanCard() {
     try {
       const response = await fetch(API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
           subject: subject.trim(),
           topics,

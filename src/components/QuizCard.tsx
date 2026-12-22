@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { authHeaders } from '../authToken'
 
 type Question = {
   q: string
@@ -115,7 +115,7 @@ function QuizCard() {
     try {
       const response = await fetch(API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
           subject: subject.trim(),
           topic: topic.trim(),

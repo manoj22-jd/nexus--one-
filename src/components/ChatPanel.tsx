@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { authHeaders } from '../authToken'
 
 type Message = {
   from: 'user' | 'ai'
@@ -18,7 +19,7 @@ function ChatPanel() {
   const [messages, setMessages] = useState<Message[]>([
     {
       from: 'ai',
-      text: 'Hi Manoj! I am the NEXUS assistant. How can I help you today?',
+      text: 'Hi! I am the NEXUS assistant. How can I help you today?',
     },
   ])
   const [input, setInput] = useState('')
@@ -36,10 +37,12 @@ function ChatPanel() {
     try {
       const response = await fetch(API_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ message: clean }),
       })
-      if (!response.ok) {
+      if (response.status === 401) {
+        reply = 'Your sign-in has expired. Please sign out and sign in again.'
+      } else if (!response.ok) {
         reply = 'The backend returned an error (code ' + response.status + ').'
       } else {
         const data = await response.json()
