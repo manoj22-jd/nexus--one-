@@ -34,13 +34,24 @@ function getRows(): Row[] {
       status: storage ? 'ok' : 'warn',
     },
     {
-      label: 'Where your data is kept',
-      value: 'This browser only. Nothing is sent to a server.',
+      label: 'Account sign-in',
+      value: 'Built. Passwords are stored as Argon2 hashes, never as plain text.',
       status: 'ok',
     },
     {
-      label: 'Account sign-in',
-      value: 'Not built yet',
+      label: 'AI features need sign-in',
+      value: 'Chat, study plan and quiz refuse requests without a valid login.',
+      status: 'ok',
+    },
+    {
+      label: 'Wrong-password limit',
+      value: 'Built. 5 wrong tries lock that email for 5 minutes.',
+      status: 'ok',
+    },
+    {
+      label: 'Per-account data separation',
+      value:
+        'Not built yet. Tasks, notes and exams are saved per browser, so people sharing this browser share them.',
       status: 'todo',
     },
     {
@@ -50,7 +61,7 @@ function getRows(): Row[] {
     },
     {
       label: 'Encryption of saved data',
-      value: 'Not built yet. Saved data is not encrypted.',
+      value: 'Not built yet. Saved data in the browser is not encrypted.',
       status: 'todo',
     },
   ]
