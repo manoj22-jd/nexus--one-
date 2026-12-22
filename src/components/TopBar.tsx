@@ -1,9 +1,15 @@
 type TopBarProps = {
   search: string
   onSearch: (value: string) => void
+  userName?: string
+  userEmail?: string
+  onSignOut?: () => void
 }
 
-function TopBar({ search, onSearch }: TopBarProps) {
+function TopBar({ search, onSearch, userName, userEmail, onSignOut }: TopBarProps) {
+  const name = userName && userName !== '' ? userName : 'Guest'
+  const initial = name.charAt(0).toUpperCase()
+
   return (
     <header className="flex items-center gap-4 border-b border-white/10 bg-white/5 px-6 py-3 backdrop-blur-xl">
       <input
@@ -27,13 +33,24 @@ function TopBar({ search, onSearch }: TopBarProps) {
 
         <div className="ml-2 flex items-center gap-2">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-purple-600 text-sm font-bold">
-            M
+            {initial}
           </div>
           <div className="leading-tight">
-            <p className="text-sm font-semibold">Manoj</p>
-            <p className="text-[10px] text-purple-200/60">Student</p>
+            <p className="text-sm font-semibold">{name}</p>
+            <p className="max-w-[160px] truncate text-[10px] text-purple-200/60">
+              {userEmail && userEmail !== '' ? userEmail : 'Not signed in'}
+            </p>
           </div>
         </div>
+
+        {onSignOut && (
+          <button
+            onClick={onSignOut}
+            className="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-purple-100 transition hover:bg-white/10"
+          >
+            Sign out
+          </button>
+        )}
       </div>
     </header>
   )
