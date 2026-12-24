@@ -21,8 +21,51 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
   const [history, setHistory] = useState<Action[]>([])
   const [error, setError] = useState('')
   const [supported, setSupported] = useState(true)
+  const [voiceOn, setVoiceOn] = useState(true)
+  const [speaking, setSpeaking] = useState(false)
   const recognitionRef = useRef<any>(null)
 
+  // ---- Text-to-speech helper ----
+  function speak(text: string) {
+    if (!voiceOn) return
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return
+
+    // stop anything currently speaking
+    window.speechSynthesis.cancel()
+
+    const clean = text
+      .replace(/[*_#`>]/g, '') // strip markdown symbols
+      .replace(/\s+/g, ' ')
+      .trim()
+    if (clean === '') return
+
+    const utterance = new SpeechSynthesisUtterance(clean)
+    utterance.lang = 'en-IN'
+    utterance.rate = 1
+    utterance.pitch = 1
+
+    // Prefer an Indian English voice if available
+    const voices = window.speechSynthesis.getVoices()
+    const preferred =
+      voices.find((v) => v.lang === 'en-IN') ||
+      voices.find((v) => v.lang.startsWith('en'))
+    if (preferred) utterance.voice = preferred
+
+    utterance.onstart = () => setSpeaking(true)
+    utterance.onend = () => setSpeaking(false)
+    utterance.onerror = () => setSpeaking(false)
+
+    window.speechSynthesis.speak(utterance)
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
+    setSpeaking(false)
+  }
+
+  // ---- Speech recognition setup ----
   useEffect(() => {
     const SpeechRecognition =
       (window as any).SpeechRecognition ||
@@ -48,7 +91,9 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
     recognition.onerror = (event: any) => {
       setListening(false)
       if (event.error === 'not-allowed') {
-        setError('Microphone permission was denied. Allow it in the browser and try again.')
+        setError(
+          'Microphone permission was denied. Allow it in the browser and try again.'
+        )
       } else if (event.error === 'no-speech') {
         setError('No speech detected. Please try again.')
       } else {
@@ -61,12 +106,18 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
     }
 
     recognitionRef.current = recognition
+
+    // Voices may load asynchronously
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.getVoices()
+    }
   }, [])
 
   function startListening() {
     setError('')
     setReply('')
     setTranscript('')
+    stopSpeaking()
     if (!recognitionRef.current) {
       setError('Speech recognition is not supported in this browser.')
       return
@@ -92,6 +143,7 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
 
     setWaiting(true)
     setError('')
+    stopSpeaking()
 
     const now = new Date().toLocaleTimeString('en-IN', {
       hour: '2-digit',
@@ -120,6 +172,7 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
         { id: Date.now(), time: now, command: clean, result: data.reply },
         ...old,
       ])
+      speak(data.reply) // <-- speak the reply out loud
     } catch {
       const message =
         'Could not reach the backend. Is it running on port 8000?'
@@ -128,6 +181,7 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
         { id: Date.now(), time: now, command: clean, result: message },
         ...old,
       ])
+      speak(message)
     } finally {
       setWaiting(false)
     }
@@ -144,7 +198,8 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
             ZERO APP
           </h2>
           <p className="mt-1 text-sm text-purple-200/70">
-            Voice commands and safe automation. Speak — ZERO APP does the rest.
+            Voice commands and safe automation. Speak — ZERO APP listens, thinks
+            and replies out loud.
           </p>
         </div>
 
@@ -156,10 +211,40 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
       <div className="nx-panel">
         <div className="nx-panel-glow" />
 
+        {/* Voice toggle */}
+        <div className="relative mb-4 flex items-center justify-end gap-3">
+          <button
+            onClick={() => {
+              setVoiceOn((v) => {
+                if (v) stopSpeaking()
+                return !v
+              })
+            }}
+            className={
+              'rounded-full border px-4 py-1.5 text-xs font-semibold transition ' +
+              (voiceOn
+                ? 'border-cyan-400/40 bg-cyan-400/10 text-cyan-200'
+                : 'border-white/10 bg-white/5 text-purple-200/70')
+            }
+          >
+            {voiceOn ? '🔊 Voice ON' : '🔇 Voice OFF'}
+          </button>
+
+          {speaking && (
+            <button
+              onClick={stopSpeaking}
+              className="rounded-full border border-rose-400/40 bg-rose-500/10 px-4 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/20"
+            >
+              ⏹ Stop speaking
+            </button>
+          )}
+        </div>
+
         {!supported && (
           <p className="relative rounded-lg border border-amber-400/30 bg-amber-400/10 px-3 py-2 text-sm text-amber-200">
             Voice recognition is not supported in this browser. Please use
-            Chrome or Edge.
+            Chrome or Edge. Replies will still be spoken if your browser
+            supports speech synthesis.
           </p>
         )}
 
@@ -189,7 +274,9 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
                 ? 'Listening... speak your command'
                 : waiting
                   ? 'Thinking...'
-                  : 'Tap the mic to speak'}
+                  : speaking
+                    ? 'Speaking reply...'
+                    : 'Tap the mic to speak'}
             </p>
 
             {transcript !== '' && (
@@ -278,6 +365,12 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
                 <p className="mt-2 whitespace-pre-wrap text-sm text-purple-100/80">
                   {h.result}
                 </p>
+                <button
+                  onClick={() => speak(h.result)}
+                  className="mt-2 rounded-full border border-violet-400/30 bg-white/5 px-3 py-1 text-xs text-violet-100 transition hover:bg-violet-600/40"
+                >
+                  🔊 Replay
+                </button>
               </li>
             ))}
           </ul>
