@@ -1,14 +1,14 @@
 const menu = [
-  { icon: '🏠', label: 'Home', accent: 'from-violet-500 to-fuchsia-500' },
-  { icon: '🧠', label: 'NEXUS', accent: 'from-purple-500 to-pink-500' },
-  { icon: '🗂️', label: 'LIFE OS', accent: 'from-blue-500 to-cyan-500' },
-  { icon: '🌍', label: 'WORLD BRAIN', accent: 'from-teal-500 to-emerald-500' },
-  { icon: '👁️', label: 'SEE AI', accent: 'from-amber-500 to-orange-500' },
-  { icon: '🎓', label: 'SKILLVERSE', accent: 'from-rose-500 to-pink-500' },
-  { icon: '🎙️', label: 'ZERO APP', accent: 'from-indigo-500 to-purple-500' },
-  { icon: '🤝', label: 'HUMAN CONNECT', accent: 'from-fuchsia-500 to-rose-500' },
-  { icon: '🛡️', label: 'Security', accent: 'from-emerald-500 to-teal-500' },
-  { icon: '⚙️', label: 'Settings', accent: 'from-slate-500 to-zinc-500' },
+  { id: '01', icon: '◈', label: 'Home' },
+  { id: '02', icon: '◇', label: 'NEXUS' },
+  { id: '03', icon: '▤', label: 'LIFE OS' },
+  { id: '04', icon: '◎', label: 'WORLD BRAIN' },
+  { id: '05', icon: '◉', label: 'SEE AI' },
+  { id: '06', icon: '❖', label: 'SKILLVERSE' },
+  { id: '07', icon: '◌', label: 'ZERO APP' },
+  { id: '08', icon: '⬡', label: 'HUMAN CONNECT' },
+  { id: '09', icon: '◫', label: 'Security' },
+  { id: '10', icon: '⚙', label: 'Settings' },
 ]
 
 type SidebarProps = {
@@ -18,23 +18,38 @@ type SidebarProps = {
 
 function Sidebar({ active, onSelect }: SidebarProps) {
   return (
-    <aside className="relative flex w-60 shrink-0 flex-col border-r border-white/10 bg-gradient-to-b from-[#0c0620] via-[#08041a] to-[#05020d] p-4 backdrop-blur-2xl">
-      {/* logo */}
-      <div className="mb-6 flex items-center gap-3 px-2">
-        <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 text-lg font-black shadow-[0_0_28px_rgba(168,85,247,0.65)]">
-          N
-          <span className="absolute inset-0 rounded-xl bg-gradient-to-br from-violet-400/40 to-transparent opacity-60" />
+    <aside className="relative flex w-64 shrink-0 flex-col border-r border-[#00f5d4]/20 bg-[#04020b]/90 p-4 backdrop-blur-xl">
+      {/* Top telemetry strip */}
+      <div className="mb-4 flex items-center justify-between border-b border-[#00f5d4]/15 pb-3">
+        <span className="text-[9px] tracking-[0.25em] text-[#00f5d4]/60">
+          SYS // NEXUS-01
+        </span>
+        <span className="flex items-center gap-1.5 text-[9px] tracking-widest text-emerald-400">
+          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00f5d4]" />
+          LIVE
+        </span>
+      </div>
+
+      {/* Brand block */}
+      <div className="mb-6 flex items-center gap-3 px-1">
+        <div className="relative flex h-12 w-12 items-center justify-center">
+          <span className="absolute inset-0 rounded-full border border-dashed border-[#00f5d4]/40 animate-[orbitSlow_14s_linear_infinite]" />
+          <span className="absolute inset-1.5 rounded-full border border-[#ffb703]/30" />
+          <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#00f5d4] to-[#ffb703] text-xs font-black text-[#05030c] animate-[pulseCore_4s_ease-in-out_infinite]">
+            N
+          </span>
         </div>
         <div>
-          <h1 className="nx-gradient-text text-lg font-black tracking-tight">
-            NEXUS ONE
+          <h1 className="text-base font-black tracking-[0.12em] text-white">
+            NEXUS<span className="text-[#00f5d4]">ONE</span>
           </h1>
-          <p className="text-[10px] tracking-[0.2em] text-purple-300/50">
-            AI ECOSYSTEM
+          <p className="text-[9px] tracking-[0.22em] text-[#00f5d4]/50">
+            NEURAL ECOSYSTEM
           </p>
         </div>
       </div>
 
+      {/* Nav nodes */}
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
         {menu.map((item) => {
           const isActive = active === item.label
@@ -43,39 +58,38 @@ function Sidebar({ active, onSelect }: SidebarProps) {
               key={item.label}
               onClick={() => onSelect(item.label)}
               className={
-                'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm transition-all duration-200 ' +
+                'group relative flex items-center gap-3 px-3 py-2.5 text-left text-xs transition-all ' +
                 (isActive
-                  ? 'bg-gradient-to-r from-violet-600/40 via-fuchsia-600/25 to-transparent text-white shadow-[inset_0_0_0_1px_rgba(168,85,247,0.5)]'
-                  : 'text-purple-100/55 hover:bg-white/[0.05] hover:text-white')
+                  ? 'border-l-2 border-[#00f5d4] bg-gradient-to-r from-[#00f5d4]/15 to-transparent text-white'
+                  : 'border-l-2 border-transparent text-teal-100/50 hover:bg-[#00f5d4]/5 hover:text-white')
               }
             >
-              {isActive && (
-                <span
-                  className={
-                    'absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b shadow-[0_0_12px_rgba(168,85,247,0.9)] ' +
-                    item.accent
-                  }
-                />
-              )}
-              <span
-                className={
-                  'text-base transition-transform duration-200 ' +
-                  (isActive ? 'scale-110' : 'group-hover:scale-110')
-                }
-              >
+              <span className="text-[10px] tracking-widest text-[#00f5d4]/50 group-hover:text-[#00f5d4]">
+                {item.id}
+              </span>
+              <span className={isActive ? 'text-[#ffb703]' : 'text-[#00f5d4]/70'}>
                 {item.icon}
               </span>
-              <span className="font-medium">{item.label}</span>
+              <span className="font-semibold tracking-[0.08em] uppercase">
+                {item.label}
+              </span>
+              {isActive && (
+                <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#ffb703] shadow-[0_0_8px_#ffb703]" />
+              )}
             </button>
           )
         })}
       </nav>
 
-      <div className="mt-4 rounded-2xl border border-white/10 bg-gradient-to-br from-violet-600/15 to-transparent p-3">
-        <p className="text-[11px] font-semibold text-purple-200">NEXUS ONE</p>
-        <p className="mt-0.5 text-[10px] text-purple-300/50">
-          v1.0 · Local & private
-        </p>
+      {/* Footer telemetry */}
+      <div className="mt-4 border-t border-[#00f5d4]/15 pt-3">
+        <div className="flex justify-between text-[9px] tracking-[0.18em] text-[#00f5d4]/45">
+          <span>MODULES 07</span>
+          <span>LOCKED</span>
+        </div>
+        <div className="mt-2 h-1 w-full overflow-hidden bg-white/5">
+          <div className="h-full w-[85%] bg-gradient-to-r from-[#00f5d4] to-[#ffb703]" />
+        </div>
       </div>
     </aside>
   )

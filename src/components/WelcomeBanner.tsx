@@ -26,43 +26,44 @@ function WelcomeBanner() {
   })
 
   return (
-    <section className="relative w-full overflow-hidden rounded-3xl border border-violet-400/20 bg-gradient-to-br from-violet-900/60 via-[#140a30] to-[#05020d] p-8 shadow-[0_20px_90px_-30px_rgba(168,85,247,0.55)]">
-      <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-violet-500/40 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-24 left-1/3 h-56 w-56 rounded-full bg-fuchsia-500/30 blur-3xl" />
-      <div className="pointer-events-none absolute right-1/3 top-1/2 h-40 w-40 rounded-full bg-cyan-400/15 blur-3xl" />
+    <section className="nx-panel flex flex-col items-center justify-between gap-6 md:flex-row">
+      <div className="nx-panel-glow" />
 
-      <div
-        className="pointer-events-none absolute inset-0 opacity-[0.06]"
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(255,255,255,0.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.6) 1px, transparent 1px)',
-          backgroundSize: '40px 40px',
-        }}
-      />
-
-      <div className="relative">
-        <p className="mb-2 flex items-center gap-2 text-xs tracking-[0.25em] text-cyan-300/70">
-          <span className="h-1 w-1 rounded-full bg-cyan-400 shadow-[0_0_8px_rgba(34,211,238,0.9)]" />
-          DASHBOARD
-        </p>
-
-                <h2
-          className="nx-gradient-text w-full text-3xl font-black tracking-tight sm:text-4xl"
-          style={{ wordBreak: 'normal', overflowWrap: 'normal' }}
-        >
+      {/* Left: text telemetry */}
+      <div className="relative z-10">
+        <div className="mb-2 flex items-center gap-2">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_10px_#00f5d4]" />
+          <span className="text-[10px] tracking-[0.28em] text-[#00f5d4]/80">
+            ORBITAL COMMAND // ACTIVE
+          </span>
+        </div>
+        <h2 className="nx-gradient-text text-3xl font-black tracking-tight sm:text-4xl">
           {getGreeting(now.getHours())}, Manoj
         </h2>
-
-        <p className="mt-2 max-w-lg text-purple-200/70" style={{ wordBreak: 'normal' }}>
-          Here is what NEXUS ONE prepared for you today. Your tasks, studies and
-          AI assistant are all ready.
+        <p className="mt-2 max-w-md text-xs leading-relaxed text-teal-100/70">
+          All 7 neural modules are online. Your tasks, research, vision and
+          voice systems are ready.
         </p>
 
-        <div className="mt-5 inline-flex flex-wrap gap-3 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-2.5 text-sm text-purple-100 backdrop-blur">
-          <span>{dateText}</span>
-          <span className="text-cyan-400/40">•</span>
-          <span>{timeText}</span>
+        <div className="mt-4 flex flex-wrap gap-3 text-[11px] text-teal-200/80">
+          <span className="border border-[#00f5d4]/25 bg-[#00f5d4]/5 px-3 py-1">
+            {dateText}
+          </span>
+          <span className="border border-[#ffb703]/25 bg-[#ffb703]/5 px-3 py-1 text-[#ffb703]">
+            {timeText}
+          </span>
         </div>
+      </div>
+
+      {/* Right: Signature Neural Orb */}
+      <div className="relative z-10 flex h-36 w-36 shrink-0 items-center justify-center">
+        <span className="absolute inset-0 rounded-full border border-dashed border-[#00f5d4]/40 animate-[orbitSlow_18s_linear_infinite]" />
+        <span className="absolute inset-3 rounded-full border border-[#00f5d4]/20" />
+        <span className="absolute inset-6 rounded-full border border-dashed border-[#ffb703]/40 animate-[orbitSlow_10s_linear_infinite_reverse]" />
+        <span className="absolute inset-10 rounded-full border border-[#ffb703]/20" />
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#00f5d4] to-[#ffb703] text-base font-black text-[#05030c] animate-[pulseCore_3s_ease-in-out_infinite]">
+          AI
+        </span>
       </div>
     </section>
   )

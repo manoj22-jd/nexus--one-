@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { authHeaders } from '../authToken'
 
 type Task = {
   id: number
@@ -7,156 +6,98 @@ type Task = {
   done: boolean
 }
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/tasks'
+const STORAGE_KEY = 'nexus-one-tasks'
+
+function loadTasks(): Task[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved === null) return []
+    const parsed = JSON.parse(saved)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
 
 function TasksCard() {
-  const [tasks, setTasks] = useState<Task[]>([])
+  const [tasks, setTasks] = useState<Task[]>(loadTasks)
   const [input, setInput] = useState('')
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  async function problem(response: Response) {
-    if (response.status === 401) {
-      return 'Your sign-in has expired. Please sign out and sign in again.'
-    }
-    try {
-      const body = await response.json()
-      if (typeof body.detail === 'string') return body.detail
-    } catch {
-      // no readable detail
-    }
-    return 'The backend returned an error (code ' + response.status + ').'
-  }
 
   useEffect(() => {
-    fetch(API_URL, { headers: authHeaders() })
-      .then(async (response) => {
-        if (response.ok) {
-          setTasks(await response.json())
-        } else {
-          setMessage(await problem(response))
-        }
-      })
-      .catch(() =>
-        setMessage('I cannot reach the backend. Check that the backend server is running.')
-      )
-      .finally(() => setLoading(false))
-  }, [])
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+    } catch {
+      // ignore
+    }
+  }, [tasks])
 
-  async function addTask() {
+  function addTask() {
     const clean = input.trim()
     if (clean === '') return
-    setMessage('')
-    try {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({ text: clean }),
-      })
-      if (response.ok) {
-        const created: Task = await response.json()
-        setTasks((old) => [...old, created])
-        setInput('')
-      } else {
-        setMessage(await problem(response))
-      }
-    } catch {
-      setMessage('I cannot reach the backend. Check that the backend server is running.')
-    }
+    setTasks((old) => [...old, { id: Date.now(), text: clean, done: false }])
+    setInput('')
   }
 
-  async function toggleTask(task: Task) {
-    setMessage('')
-    try {
-      const response = await fetch(API_URL + '/' + task.id, {
-        method: 'PATCH',
-        headers: authHeaders(),
-        body: JSON.stringify({ done: !task.done }),
-      })
-      if (response.ok) {
-        const updated: Task = await response.json()
-        setTasks((old) => old.map((t) => (t.id === updated.id ? updated : t)))
-      } else {
-        setMessage(await problem(response))
-      }
-    } catch {
-      setMessage('I cannot reach the backend. Check that the backend server is running.')
-    }
+  function toggleTask(id: number) {
+    setTasks((old) =>
+      old.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
+    )
   }
 
-  async function deleteTask(id: number) {
-    setMessage('')
-    try {
-      const response = await fetch(API_URL + '/' + id, {
-        method: 'DELETE',
-        headers: authHeaders(),
-      })
-      if (response.ok) {
-        setTasks((old) => old.filter((t) => t.id !== id))
-      } else {
-        setMessage(await problem(response))
-      }
-    } catch {
-      setMessage('I cannot reach the backend. Check that the backend server is running.')
-    }
+  function deleteTask(id: number) {
+    setTasks((old) => old.filter((t) => t.id !== id))
   }
 
   const doneCount = tasks.filter((t) => t.done).length
 
   return (
-    <section className="rounded-2xl border border-purple-400/20 bg-white/5 p-5 backdrop-blur-xl">
-      <div className="mb-4 flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-purple-100">
-          ✅ Tasks &amp; Reminders
-        </h3>
-        <span className="text-xs text-purple-200/60">
-          {doneCount} of {tasks.length} done
+    <section className="nx-panel">
+      <div className="nx-panel-glow" />
+
+      <div className="relative mb-4 flex items-center justify-between">
+        <h3 className="nx-label">Tasks &amp; Reminders</h3>
+        <span className="border border-[#00f5d4]/30 bg-[#00f5d4]/10 px-2.5 py-0.5 text-[10px] text-[#00f5d4]">
+          {doneCount} / {tasks.length}
         </span>
       </div>
 
-      {message !== '' && (
-        <p className="mb-3 text-sm text-red-300">{message}</p>
-      )}
-
-      {loading && (
-        <p className="text-sm text-purple-200/60">Loading your tasks...</p>
-      )}
-
-      <ul className="space-y-2">
+      <ul className="relative space-y-2">
         {tasks.map((t) => (
           <li
             key={t.id}
-            className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2"
+            className="flex items-center gap-3 border border-white/5 bg-white/[0.02] px-3 py-2 transition hover:border-[#00f5d4]/30"
           >
             <input
               type="checkbox"
               checked={t.done}
-              onChange={() => toggleTask(t)}
-              className="h-4 w-4 accent-purple-500"
+              onChange={() => toggleTask(t.id)}
+              className="h-4 w-4 accent-[#00f5d4]"
             />
             <span
               className={
-                'flex-1 text-sm ' +
-                (t.done ? 'text-purple-200/40 line-through' : 'text-white')
+                'flex-1 text-xs ' +
+                (t.done ? 'text-teal-200/30 line-through' : 'text-teal-50')
               }
             >
               {t.text}
             </span>
             <button
               onClick={() => deleteTask(t.id)}
-              className="text-xs text-red-300/70 hover:text-red-300"
+              className="text-[10px] uppercase tracking-wider text-rose-300/60 hover:text-rose-300"
             >
-              Delete
+              Del
             </button>
           </li>
         ))}
       </ul>
 
-      {!loading && tasks.length === 0 && message === '' && (
-        <p className="text-sm text-purple-200/60">No tasks yet. Add one below.</p>
+      {tasks.length === 0 && (
+        <p className="relative text-xs text-teal-200/40">
+          No tasks yet. Add one below.
+        </p>
       )}
 
-      <div className="mt-4 flex gap-2">
+      <div className="relative mt-4 flex gap-2">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -164,12 +105,9 @@ function TasksCard() {
             if (e.key === 'Enter') addTask()
           }}
           placeholder="Add a new task..."
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-purple-200/40 outline-none focus:border-purple-400/60"
+          className="nx-input min-w-0 flex-1"
         />
-        <button
-          onClick={addTask}
-          className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500"
-        >
+        <button onClick={addTask} className="nx-btn">
           Add
         </button>
       </div>

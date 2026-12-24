@@ -32,6 +32,9 @@ function ChatPanel() {
     setInput('')
     setWaiting(true)
 
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 15000)
+
     try {
       const token = sessionStorage.getItem('nexus-one-token')
 
@@ -42,32 +45,41 @@ function ChatPanel() {
           ...(token ? { Authorization: 'Bearer ' + token } : {}),
         },
         body: JSON.stringify({ message: clean }),
+        signal: controller.signal,
       })
 
+      const data = await response.json().catch(() => null)
+
       if (!response.ok) {
-        throw new Error('Backend returned ' + response.status)
+        const detail =
+          data && typeof data.detail === 'string'
+            ? data.detail
+            : 'Backend error ' + response.status
+        throw new Error(detail)
       }
 
-      const data = await response.json()
       setMessages((old) => [...old, { from: 'ai', text: data.reply }])
-    } catch {
-      setMessages((old) => [
-        ...old,
-        {
-          from: 'ai',
-          text: 'I could not reach the backend. Is the backend server running on port 8000?',
-        },
-      ])
+    } catch (err: any) {
+      const msg =
+        err?.name === 'AbortError'
+          ? 'The AI took too long to reply. Try a shorter question.'
+          : 'Backend error: ' + (err?.message || 'Could not reach port 8000')
+      setMessages((old) => [...old, { from: 'ai', text: msg }])
     } finally {
+      clearTimeout(timeout)
       setWaiting(false)
     }
   }
 
   return (
-    <aside className="flex w-80 min-w-[20rem] shrink-0 flex-col border-l border-white/10 bg-gradient-to-b from-white/[0.06] to-white/[0.02] backdrop-blur-2xl">
-      <div className="border-b border-white/10 p-4">
-        <p className="font-semibold text-violet-200">NEXUS Assistant</p>
-        <p className="text-xs text-cyan-200/50">Powered by Gemini</p>
+    <aside className="flex w-80 min-w-[20rem] shrink-0 flex-col border-l border-[#00f5d4]/20 bg-[#04020b]/95 backdrop-blur-xl">
+      <div className="border-b border-[#00f5d4]/15 p-4">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#00f5d4]">
+          NEXUS Assistant
+        </p>
+        <p className="mt-0.5 text-[10px] tracking-wider text-teal-200/50">
+          POWERED BY GEMINI
+        </p>
       </div>
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4">
@@ -75,10 +87,10 @@ function ChatPanel() {
           <div
             key={i}
             className={
-              'max-w-[90%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm ' +
+              'max-w-[92%] whitespace-pre-wrap px-3 py-2 text-xs leading-relaxed ' +
               (m.from === 'user'
-                ? 'ml-auto bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_4px_16px_rgba(168,85,247,0.4)]'
-                : 'border border-white/10 bg-white/[0.06] text-purple-50')
+                ? 'ml-auto border border-[#00f5d4]/40 bg-[#00f5d4]/15 text-white'
+                : 'border border-white/10 bg-white/[0.03] text-teal-50')
             }
           >
             {m.text}
@@ -86,26 +98,26 @@ function ChatPanel() {
         ))}
 
         {waiting && (
-          <div className="max-w-[90%] rounded-2xl border border-white/10 bg-white/[0.06] px-3 py-2 text-sm text-cyan-200/70">
+          <div className="max-w-[92%] border border-[#00f5d4]/20 bg-[#00f5d4]/5 px-3 py-2 text-xs text-[#00f5d4]/80">
             Thinking...
           </div>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 px-4 pb-3">
+      <div className="flex flex-wrap gap-1.5 px-4 pb-3">
         {quickQuestions.map((q) => (
           <button
             key={q}
             onClick={() => send(q)}
             disabled={waiting}
-            className="rounded-full border border-violet-400/30 bg-white/5 px-3 py-1 text-xs text-violet-100 transition hover:bg-violet-600/40 disabled:opacity-40"
+            className="border border-[#00f5d4]/25 bg-white/[0.02] px-2.5 py-1 text-[10px] text-teal-100 transition hover:border-[#00f5d4]/60 hover:bg-[#00f5d4]/10 disabled:opacity-40"
           >
             {q}
           </button>
         ))}
       </div>
 
-      <div className="flex gap-2 border-t border-white/10 p-4">
+      <div className="flex gap-2 border-t border-[#00f5d4]/15 p-4">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}

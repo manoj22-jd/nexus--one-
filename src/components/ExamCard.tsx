@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react'
-import { authHeaders } from '../authToken'
 
 type Exam = {
   id: number
@@ -7,7 +6,18 @@ type Exam = {
   date: string
 }
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/exams'
+const STORAGE_KEY = 'nexus-one-exams'
+
+function loadExams(): Exam[] {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved === null) return []
+    const parsed = JSON.parse(saved)
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
 
 function daysLeft(date: string) {
   const today = new Date()
@@ -17,162 +27,100 @@ function daysLeft(date: string) {
 }
 
 function ExamCard() {
-  const [exams, setExams] = useState<Exam[]>([])
+  const [exams, setExams] = useState<Exam[]>(loadExams)
   const [subject, setSubject] = useState('')
   const [date, setDate] = useState('')
-  const [message, setMessage] = useState('')
-  const [loading, setLoading] = useState(true)
-
-  async function problem(response: Response) {
-    if (response.status === 401) {
-      return 'Your sign-in has expired. Please sign out and sign in again.'
-    }
-    try {
-      const body = await response.json()
-      if (typeof body.detail === 'string') return body.detail
-    } catch {
-      // no readable detail
-    }
-    return 'The backend returned an error (code ' + response.status + ').'
-  }
 
   useEffect(() => {
-    fetch(API_URL, { headers: authHeaders() })
-      .then(async (response) => {
-        if (response.ok) {
-          setExams(await response.json())
-        } else {
-          setMessage(await problem(response))
-        }
-      })
-      .catch(() =>
-        setMessage('I cannot reach the backend. Check that the backend server is running.')
-      )
-      .finally(() => setLoading(false))
-  }, [])
-
-  async function addExam() {
-    const clean = subject.trim()
-    if (clean === '' || date === '') {
-      setMessage('Please type a subject and pick a date.')
-      return
-    }
-    setMessage('')
     try {
-      const response = await fetch(API_URL, {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({ subject: clean, exam_date: date }),
-      })
-      if (response.ok) {
-        const created: Exam = await response.json()
-        setExams((old) =>
-          [...old, created].sort((a, b) => a.date.localeCompare(b.date))
-        )
-        setSubject('')
-        setDate('')
-      } else {
-        setMessage(await problem(response))
-      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(exams))
     } catch {
-      setMessage('I cannot reach the backend. Check that the backend server is running.')
+      // ignore
     }
+  }, [exams])
+
+  function addExam() {
+    const clean = subject.trim()
+    if (clean === '' || date === '') return
+    setExams((old) =>
+      [...old, { id: Date.now(), subject: clean, date }].sort((a, b) =>
+        a.date.localeCompare(b.date)
+      )
+    )
+    setSubject('')
+    setDate('')
   }
 
-  async function deleteExam(id: number) {
-    setMessage('')
-    try {
-      const response = await fetch(API_URL + '/' + id, {
-        method: 'DELETE',
-        headers: authHeaders(),
-      })
-      if (response.ok) {
-        setExams((old) => old.filter((e) => e.id !== id))
-      } else {
-        setMessage(await problem(response))
-      }
-    } catch {
-      setMessage('I cannot reach the backend. Check that the backend server is running.')
-    }
+  function deleteExam(id: number) {
+    setExams((old) => old.filter((e) => e.id !== id))
   }
 
   return (
-    <section className="rounded-2xl border border-purple-400/20 bg-white/5 p-5 backdrop-blur-xl">
-      <h3 className="mb-4 text-lg font-semibold text-purple-100">
-        🎓 Exam Countdown
-      </h3>
+    <section className="nx-panel">
+      <div className="nx-panel-glow" />
 
-      {message !== '' && (
-        <p className="mb-3 text-sm text-red-300">{message}</p>
-      )}
+      <h3 className="nx-label relative mb-4">Exam Countdown</h3>
 
-      {loading && (
-        <p className="text-sm text-purple-200/60">Loading your exams...</p>
-      )}
-
-      <ul className="space-y-2">
+      <ul className="relative space-y-2">
         {exams.map((e) => {
           const left = daysLeft(e.date)
-          let label = left + ' days left'
-          if (left === 1) label = '1 day left'
-          if (left === 0) label = 'Today!'
-          if (left < 0) label = 'Exam passed'
+          let label = left + 'd left'
+          if (left === 1) label = '1d left'
+          if (left === 0) label = 'Today'
+          if (left < 0) label = 'Passed'
 
           return (
             <li
               key={e.id}
-              className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2"
+              className="flex items-center gap-3 border border-white/5 bg-white/[0.02] px-3 py-2"
             >
               <div className="flex-1">
-                <p className="text-sm font-medium text-white">{e.subject}</p>
-                <p className="text-xs text-purple-200/60">{e.date}</p>
+                <p className="text-xs font-semibold text-white">{e.subject}</p>
+                <p className="text-[10px] text-teal-200/50">{e.date}</p>
               </div>
               <span
                 className={
-                  'rounded-full px-3 py-1 text-xs font-semibold ' +
+                  'border px-2 py-0.5 text-[10px] font-bold ' +
                   (left < 0
-                    ? 'bg-white/10 text-purple-200/50'
+                    ? 'border-white/10 text-teal-200/40'
                     : left <= 7
-                      ? 'bg-red-500/20 text-red-300'
-                      : 'bg-purple-600/30 text-purple-100')
+                      ? 'border-rose-400/50 bg-rose-500/15 text-rose-300'
+                      : 'border-[#ffb703]/40 bg-[#ffb703]/10 text-[#ffb703]')
                 }
               >
                 {label}
               </span>
               <button
                 onClick={() => deleteExam(e.id)}
-                className="text-xs text-red-300/70 hover:text-red-300"
+                className="text-[10px] uppercase tracking-wider text-rose-300/60 hover:text-rose-300"
               >
-                Delete
+                Del
               </button>
             </li>
           )
         })}
       </ul>
 
-      {!loading && exams.length === 0 && message === '' && (
-        <p className="text-sm text-purple-200/60">
-          No exams added yet. Add one below.
+      {exams.length === 0 && (
+        <p className="relative text-xs text-teal-200/40">
+          No exams yet. Add one below.
         </p>
       )}
 
-      <div className="mt-4 flex flex-wrap gap-2">
+      <div className="relative mt-4 flex flex-wrap gap-2">
         <input
           value={subject}
           onChange={(e) => setSubject(e.target.value)}
-          placeholder="Subject (e.g. Computer Networks)"
-          className="min-w-0 flex-1 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white placeholder-purple-200/40 outline-none focus:border-purple-400/60"
+          placeholder="Subject"
+          className="nx-input min-w-0 flex-1"
         />
         <input
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-white outline-none [color-scheme:dark] focus:border-purple-400/60"
+          className="nx-input w-auto [color-scheme:dark]"
         />
-        <button
-          onClick={addExam}
-          className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500"
-        >
+        <button onClick={addExam} className="nx-btn">
           Add
         </button>
       </div>
