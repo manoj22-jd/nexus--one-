@@ -12,9 +12,12 @@ import QuizCard from './components/QuizCard'
 import SecurityCard from './components/SecurityCard'
 import DataCard from './components/DataCard'
 import ModulePage from './components/ModulePage'
+import SkillversePage from './components/SkillversePage'
+import NexusPage from './components/NexusPage'
 import ChatPanel from './components/ChatPanel'
 import AuthScreen from './components/AuthScreen'
 import type { User } from './components/AuthScreen'
+import LifeOsPage from './components/LifeOsPage'
 
 const TOKEN_KEY = 'nexus-one-token'
 const ME_URL = 'http://127.0.0.1:8000/api/v1/auth/me'
@@ -85,10 +88,10 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen bg-[#070312] text-white">
+    <div className="flex h-screen overflow-hidden bg-[#05020d] text-white">
       <Sidebar active={active} onSelect={setActive} />
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           search={search}
           onSearch={setSearch}
@@ -97,37 +100,45 @@ function App() {
           onSignOut={handleSignOut}
         />
 
-        <main className="flex-1 space-y-6 overflow-y-auto p-8">
-          {active === 'Home' ? (
-            <>
-              <WelcomeBanner />
-              <StatsCard />
-              <ModuleCards search={search} onOpen={setActive} />
+        <div className="flex min-h-0 flex-1 overflow-hidden">
+          <main className="min-w-0 flex-1 space-y-6 overflow-y-auto p-6 lg:p-8">
+            {active === 'Home' ? (
+              <>
+                <WelcomeBanner />
+                <StatsCard />
+                <ModuleCards search={search} onOpen={setActive} />
 
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                <TasksCard />
-                <ExamCard />
-              </div>
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                  <TasksCard />
+                  <ExamCard />
+                </div>
 
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                <NotesCard />
-                <StudyPlanCard />
-              </div>
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                  <NotesCard />
+                  <StudyPlanCard />
+                </div>
 
-              <QuizCard />
+                <QuizCard />
 
-              <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-                <SecurityCard />
-                <DataCard />
-              </div>
-            </>
-          ) : (
-            <ModulePage label={active} onBack={() => setActive('Home')} />
-          )}
-        </main>
+                <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+                  <SecurityCard />
+                  <DataCard />
+                </div>
+              </>
+                        ) : active === 'SKILLVERSE' ? (
+              <SkillversePage onBack={() => setActive('Home')} />
+            ) : active === 'NEXUS' ? (
+              <NexusPage onBack={() => setActive('Home')} />
+            ) : active === 'LIFE OS' ? (
+              <LifeOsPage onBack={() => setActive('Home')} />
+            ) : (
+              <ModulePage label={active} onBack={() => setActive('Home')} />
+            )}
+          </main>
+
+          <ChatPanel />
+        </div>
       </div>
-
-      <ChatPanel />
     </div>
   )
 }
