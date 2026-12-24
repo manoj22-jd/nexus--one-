@@ -18,6 +18,7 @@ import ChatPanel from './components/ChatPanel'
 import AuthScreen from './components/AuthScreen'
 import type { User } from './components/AuthScreen'
 import LifeOsPage from './components/LifeOsPage'
+import WorldBrainPage from './components/WorldBrainPage'
 
 const TOKEN_KEY = 'nexus-one-token'
 const ME_URL = 'http://127.0.0.1:8000/api/v1/auth/me'
@@ -125,15 +126,17 @@ function App() {
                   <DataCard />
                 </div>
               </>
-                        ) : active === 'SKILLVERSE' ? (
+                                   ) : active === 'SKILLVERSE' ? (
               <SkillversePage onBack={() => setActive('Home')} />
             ) : active === 'NEXUS' ? (
               <NexusPage onBack={() => setActive('Home')} />
             ) : active === 'LIFE OS' ? (
               <LifeOsPage onBack={() => setActive('Home')} />
+            ) : active === 'WORLD BRAIN' ? (
+              <WorldBrainPage onBack={() => setActive('Home')} />
             ) : (
               <ModulePage label={active} onBack={() => setActive('Home')} />
-            )}
+            )} 
           </main>
 
           <ChatPanel />

@@ -193,3 +193,39 @@ def quiz(req: QuizRequest, user=Depends(require_user)):
             detail="The AI returned a quiz in the wrong format. Please try again.",
         )
     return QuizResponse(questions=good[: req.count])
+class ResearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+
+
+class ResearchResponse(BaseModel):
+    summary: str
+    sources: list[str]
+
+
+@app.post("/api/v1/research", response_model=ResearchResponse)
+def research(req: ResearchRequest, user=Depends(require_user)):
+    prompt = (
+        f"Research the following topic for a student:\n{req.query.strip()}\n\n"
+        "Rules:\n"
+        "- Write a clear, factual summary in 3 to 6 short paragraphs.\n"
+        "- Then list 3 to 5 credible source names or references "
+        "(do NOT invent URLs; use book titles, official docs, or well-known sites).\n"
+        "- Use plain text only, no markdown symbols.\n"
+        "- If something is uncertain, say so.\n"
+        "- Return JSON with two fields: 'summary' (string) and 'sources' (list of strings)."
+    )
+    raw = ask_gemini(prompt, schema=ResearchResponse)
+
+    try:
+        data = ResearchResponse.model_validate_json(raw)
+    except Exception:
+        logger.error("Research JSON was not valid")
+        raise HTTPException(
+            status_code=502,
+            detail="The AI returned a research answer in the wrong format. Please try again.",
+        )
+
+    return ResearchResponse(
+        summary=data.summary.strip(),
+        sources=[s.strip() for s in data.sources if s.strip()][:5],
+    )
