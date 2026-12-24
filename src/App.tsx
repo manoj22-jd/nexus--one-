@@ -22,6 +22,7 @@ import HumanConnectPage from './components/HumanConnectPage'
 import ChatPanel from './components/ChatPanel'
 import AuthScreen from './components/AuthScreen'
 import type { User } from './components/AuthScreen'
+import SettingsPage from './components/SettingsPage'
 
 const TOKEN_KEY = 'nexus-one-token'
 const ME_URL = 'http://127.0.0.1:8000/api/v1/auth/me'
@@ -141,8 +142,10 @@ function App() {
               <SkillversePage onBack={() => setActive('Home')} />
             ) : active === 'ZERO APP' ? (
               <ZeroAppPage onBack={() => setActive('Home')} />
-            ) : active === 'HUMAN CONNECT' ? (
+                        ) : active === 'HUMAN CONNECT' ? (
               <HumanConnectPage onBack={() => setActive('Home')} />
+            ) : active === 'Settings' ? (
+              <SettingsPage onBack={() => setActive('Home')} />
             ) : (
               <ModulePage label={active} onBack={() => setActive('Home')} />
             )}
