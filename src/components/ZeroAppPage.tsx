@@ -14,11 +14,16 @@ const LANGUAGES = [
   { code: 'en-IN', label: 'English (India)', prompt: 'English' },
   { code: 'en-US', label: 'English (US)', prompt: 'English' },
   { code: 'hi-IN', label: 'हिन्दी (Hindi)', prompt: 'Hindi' },
+  { code: 'kn-IN', label: 'ಕನ್ನಡ (Kannada)', prompt: 'Kannada' },
+  { code: 'mr-IN', label: 'मराठी (Marathi)', prompt: 'Marathi' },
   { code: 'es-ES', label: 'Español (Spanish)', prompt: 'Spanish' },
   { code: 'fr-FR', label: 'Français (French)', prompt: 'French' },
   { code: 'de-DE', label: 'Deutsch (German)', prompt: 'German' },
   { code: 'ja-JP', label: '日本語 (Japanese)', prompt: 'Japanese' },
 ]
+
+const HISTORY_KEY = 'nexus-zero-history'
+const LANG_KEY = 'nexus-zero-lang'
 
 type ZeroAppPageProps = {
   onBack: () => void
@@ -29,16 +34,30 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
   const [transcript, setTranscript] = useState('')
   const [reply, setReply] = useState('')
   const [waiting, setWaiting] = useState(false)
-  const [history, setHistory] = useState<Action[]>([])
+  const [history, setHistory] = useState<Action[]>(() => {
+    try {
+      const raw = sessionStorage.getItem(HISTORY_KEY)
+      return raw ? JSON.parse(raw) : []
+    } catch {
+      return []
+    }
+  })
   const [error, setError] = useState('')
   const [supported, setSupported] = useState(true)
   const [voiceOn, setVoiceOn] = useState(true)
   const [speaking, setSpeaking] = useState(false)
   const [voiceName, setVoiceName] = useState('')
-  const [langCode, setLangCode] = useState('en-IN')
+  const [langCode, setLangCode] = useState(() => {
+    try {
+      return sessionStorage.getItem(LANG_KEY) || 'en-IN'
+    } catch {
+      return 'en-IN'
+    }
+  })
 
   const recognitionRef = useRef<any>(null)
   const voicesRef = useRef<SpeechSynthesisVoice[]>([])
+  const keepListeningRef = useRef(false)
 
   useEffect(() => {
     if (!('speechSynthesis' in window)) return
@@ -52,6 +71,22 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
 
     loadVoices()
     window.speechSynthesis.onvoiceschanged = loadVoices
+  }, [langCode])
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(0, 50)))
+    } catch {
+      // ignore
+    }
+  }, [history])
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(LANG_KEY, langCode)
+    } catch {
+      // ignore
+    }
   }, [langCode])
 
   function pickVoiceFor(code: string): SpeechSynthesisVoice | undefined {
@@ -125,7 +160,14 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
 
       if (index === 0) utterance.onstart = () => setSpeaking(true)
       if (index === chunks.length - 1) {
-        utterance.onend = () => setSpeaking(false)
+        utterance.onend = () => {
+          setSpeaking(false)
+          if (keepListeningRef.current) {
+            setTimeout(() => {
+              if (keepListeningRef.current) startListening()
+            }, 300)
+          }
+        }
         utterance.onerror = () => setSpeaking(false)
       }
 
@@ -151,6 +193,7 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
     recognition.lang = langCode
     recognition.interimResults = false
     recognition.maxAlternatives = 1
+    recognition.continuous = false
 
     recognition.onresult = (event: any) => {
       const text = event.results[0][0].transcript
@@ -163,23 +206,33 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
       setListening(false)
       if (event.error === 'not-allowed') {
         setError('Microphone permission was denied. Allow it in the browser and try again.')
+        keepListeningRef.current = false
       } else if (event.error === 'no-speech') {
-        setError('No speech detected. Please try again.')
+        if (keepListeningRef.current) {
+          setTimeout(() => {
+            if (keepListeningRef.current) startListening()
+          }, 500)
+        }
       } else {
         setError('Voice recognition error: ' + event.error)
       }
     }
 
-    recognition.onend = () => setListening(false)
+    recognition.onend = () => {
+      setListening(false)
+      if (keepListeningRef.current && !waiting) {
+        setTimeout(() => {
+          if (keepListeningRef.current) startListening()
+        }, 400)
+      }
+    }
 
     recognitionRef.current = recognition
-  }, [langCode])
+  }, [langCode, waiting])
 
   function startListening() {
     setError('')
-    setReply('')
     setTranscript('')
-    stopSpeaking()
     if (!recognitionRef.current) {
       setError('Speech recognition is not supported in this browser.')
       return
@@ -194,8 +247,18 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
   }
 
   function stopListening() {
+    keepListeningRef.current = false
     if (recognitionRef.current) recognitionRef.current.stop()
     setListening(false)
+  }
+
+  function toggleConversation() {
+    if (listening || keepListeningRef.current) {
+      stopListening()
+    } else {
+      keepListeningRef.current = true
+      startListening()
+    }
   }
 
   async function runCommand(text: string) {
@@ -249,6 +312,26 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
       speak(message)
     } finally {
       setWaiting(false)
+      if (keepListeningRef.current) {
+        setTimeout(() => {
+          if (keepListeningRef.current) startListening()
+        }, 600)
+      }
+    }
+  }
+
+  function resetConversation() {
+    stopListening()
+    stopSpeaking()
+    setTranscript('')
+    setReply('')
+    setError('')
+    setHistory([])
+    keepListeningRef.current = false
+    try {
+      sessionStorage.removeItem(HISTORY_KEY)
+    } catch {
+      // ignore
     }
   }
 
@@ -263,7 +346,7 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
             ZERO APP
           </h2>
           <p className="mt-1 text-sm text-teal-200/70">
-            Multi-language voice commands and spoken replies.
+            Continuous multi-language voice conversation with spoken replies.
           </p>
         </div>
 
@@ -334,22 +417,24 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
         {supported && (
           <div className="relative flex flex-col items-center py-8">
             <button
-              onClick={listening ? stopListening : startListening}
+              onClick={toggleConversation}
               disabled={waiting}
               className={
                 'relative flex h-32 w-32 items-center justify-center rounded-full transition-all duration-300 disabled:opacity-50 ' +
-                (listening
+                (listening || keepListeningRef.current
                   ? 'bg-gradient-to-br from-rose-500 to-rose-700 shadow-[0_0_60px_rgba(244,63,94,0.7)]'
                   : 'bg-gradient-to-br from-[#00f5d4] to-[#ffb703] shadow-[0_0_40px_rgba(0,245,212,0.6)] hover:shadow-[0_0_60px_rgba(0,245,212,0.8)]')
               }
             >
-              {listening && (
+              {(listening || keepListeningRef.current) && (
                 <>
                   <span className="absolute inset-0 animate-ping rounded-full bg-rose-500/40" />
                   <span className="absolute -inset-2 animate-pulse rounded-full border border-rose-400/40" />
                 </>
               )}
-              <span className="text-5xl">{listening ? '⏹' : '🎙️'}</span>
+              <span className="text-5xl">
+                {listening ? '⏹' : waiting ? '⏳' : '🎙️'}
+              </span>
             </button>
 
             <p className="mt-6 text-sm text-teal-200/80">
@@ -359,7 +444,9 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
                   ? 'Thinking...'
                   : speaking
                     ? 'Speaking reply...'
-                    : 'Tap the mic to speak'}
+                    : keepListeningRef.current
+                      ? 'Conversation active — continue speaking'
+                      : 'Tap the mic to start continuous conversation'}
             </p>
 
             {transcript !== '' && (
@@ -400,7 +487,15 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
       </div>
 
       <div className="nx-panel">
-        <h3 className="nx-label mb-3">Type a command instead</h3>
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="nx-label">Type a command instead</h3>
+          <button
+            onClick={resetConversation}
+            className="border border-white/10 px-3 py-1.5 text-xs text-teal-200/70 transition hover:bg-white/10 hover:text-white"
+          >
+            Reset conversation
+          </button>
+        </div>
         <div className="flex gap-2">
           <input
             onKeyDown={(e) => {
