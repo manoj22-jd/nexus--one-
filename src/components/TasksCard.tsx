@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authHeaders } from '../authToken'
 
 type Task = {
   id: number
@@ -6,52 +7,98 @@ type Task = {
   done: boolean
 }
 
-const STORAGE_KEY = 'nexus-one-tasks'
-
-const sampleTasks: Task[] = [
-  { id: 1, text: 'Finish mini project report', done: false },
-  { id: 2, text: 'Revise Computer Networks notes', done: false },
-  { id: 3, text: 'Practice 10 quiz questions', done: true },
-]
-
-function loadTasks(): Task[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === null) return sampleTasks
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : sampleTasks
-  } catch {
-    return sampleTasks
-  }
-}
+const API_URL = 'http://127.0.0.1:8000/api/v1/tasks'
 
 function TasksCard() {
-  const [tasks, setTasks] = useState<Task[]>(loadTasks)
+  const [tasks, setTasks] = useState<Task[]>([])
   const [input, setInput] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  async function problem(response: Response) {
+    if (response.status === 401) {
+      return 'Your sign-in has expired. Please sign out and sign in again.'
+    }
+    try {
+      const body = await response.json()
+      if (typeof body.detail === 'string') return body.detail
+    } catch {
+      // no readable detail
+    }
+    return 'The backend returned an error (code ' + response.status + ').'
+  }
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
-    } catch {
-      // storage unavailable: tasks still work, they just won't be saved
-    }
-  }, [tasks])
+    fetch(API_URL, { headers: authHeaders() })
+      .then(async (response) => {
+        if (response.ok) {
+          setTasks(await response.json())
+        } else {
+          setMessage(await problem(response))
+        }
+      })
+      .catch(() =>
+        setMessage('I cannot reach the backend. Check that the backend server is running.')
+      )
+      .finally(() => setLoading(false))
+  }, [])
 
-  function addTask() {
+  async function addTask() {
     const clean = input.trim()
     if (clean === '') return
-    setTasks((old) => [...old, { id: Date.now(), text: clean, done: false }])
-    setInput('')
+    setMessage('')
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ text: clean }),
+      })
+      if (response.ok) {
+        const created: Task = await response.json()
+        setTasks((old) => [...old, created])
+        setInput('')
+      } else {
+        setMessage(await problem(response))
+      }
+    } catch {
+      setMessage('I cannot reach the backend. Check that the backend server is running.')
+    }
   }
 
-  function toggleTask(id: number) {
-    setTasks((old) =>
-      old.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
-    )
+  async function toggleTask(task: Task) {
+    setMessage('')
+    try {
+      const response = await fetch(API_URL + '/' + task.id, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ done: !task.done }),
+      })
+      if (response.ok) {
+        const updated: Task = await response.json()
+        setTasks((old) => old.map((t) => (t.id === updated.id ? updated : t)))
+      } else {
+        setMessage(await problem(response))
+      }
+    } catch {
+      setMessage('I cannot reach the backend. Check that the backend server is running.')
+    }
   }
 
-  function deleteTask(id: number) {
-    setTasks((old) => old.filter((t) => t.id !== id))
+  async function deleteTask(id: number) {
+    setMessage('')
+    try {
+      const response = await fetch(API_URL + '/' + id, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      if (response.ok) {
+        setTasks((old) => old.filter((t) => t.id !== id))
+      } else {
+        setMessage(await problem(response))
+      }
+    } catch {
+      setMessage('I cannot reach the backend. Check that the backend server is running.')
+    }
   }
 
   const doneCount = tasks.filter((t) => t.done).length
@@ -67,6 +114,14 @@ function TasksCard() {
         </span>
       </div>
 
+      {message !== '' && (
+        <p className="mb-3 text-sm text-red-300">{message}</p>
+      )}
+
+      {loading && (
+        <p className="text-sm text-purple-200/60">Loading your tasks...</p>
+      )}
+
       <ul className="space-y-2">
         {tasks.map((t) => (
           <li
@@ -76,7 +131,7 @@ function TasksCard() {
             <input
               type="checkbox"
               checked={t.done}
-              onChange={() => toggleTask(t.id)}
+              onChange={() => toggleTask(t)}
               className="h-4 w-4 accent-purple-500"
             />
             <span
@@ -97,7 +152,7 @@ function TasksCard() {
         ))}
       </ul>
 
-      {tasks.length === 0 && (
+      {!loading && tasks.length === 0 && message === '' && (
         <p className="text-sm text-purple-200/60">No tasks yet. Add one below.</p>
       )}
 

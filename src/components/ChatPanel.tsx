@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { authHeaders } from '../authToken'
 
 type Message = {
   from: 'user' | 'ai'
@@ -19,7 +18,7 @@ function ChatPanel() {
   const [messages, setMessages] = useState<Message[]>([
     {
       from: 'ai',
-      text: 'Hi! I am the NEXUS assistant. How can I help you today?',
+      text: 'Hi Manoj! I am the NEXUS assistant. How can I help you today?',
     },
   ])
   const [input, setInput] = useState('')
@@ -33,28 +32,30 @@ function ChatPanel() {
     setInput('')
     setWaiting(true)
 
-    let reply = ''
     try {
       const response = await fetch(API_URL, {
         method: 'POST',
-        headers: authHeaders(),
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ message: clean }),
       })
-      if (response.status === 401) {
-        reply = 'Your sign-in has expired. Please sign out and sign in again.'
-      } else if (!response.ok) {
-        reply = 'The backend returned an error (code ' + response.status + ').'
-      } else {
-        const data = await response.json()
-        reply = data.reply
-      }
-    } catch {
-      reply =
-        'I cannot reach the backend. Please check that the backend server is running.'
-    }
 
-    setMessages((old) => [...old, { from: 'ai', text: reply }])
-    setWaiting(false)
+      if (!response.ok) {
+        throw new Error('Backend returned ' + response.status)
+      }
+
+      const data = await response.json()
+      setMessages((old) => [...old, { from: 'ai', text: data.reply }])
+    } catch {
+      setMessages((old) => [
+        ...old,
+        {
+          from: 'ai',
+          text: 'I could not reach the backend. Is the backend server running on port 8000?',
+        },
+      ])
+    } finally {
+      setWaiting(false)
+    }
   }
 
   return (
@@ -78,6 +79,7 @@ function ChatPanel() {
             {m.text}
           </div>
         ))}
+
         {waiting && (
           <div className="max-w-[90%] rounded-2xl bg-white/10 px-3 py-2 text-sm text-purple-200/60">
             Thinking...
@@ -90,7 +92,8 @@ function ChatPanel() {
           <button
             key={q}
             onClick={() => send(q)}
-            className="rounded-full border border-purple-400/30 bg-white/5 px-3 py-1 text-xs text-purple-100 transition hover:bg-purple-600/40"
+            disabled={waiting}
+            className="rounded-full border border-purple-400/30 bg-white/5 px-3 py-1 text-xs text-purple-100 transition hover:bg-purple-600/40 disabled:opacity-40"
           >
             {q}
           </button>
@@ -109,7 +112,8 @@ function ChatPanel() {
         />
         <button
           onClick={() => send(input)}
-          className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500"
+          disabled={waiting}
+          className="rounded-xl bg-purple-600 px-4 py-2 text-sm font-medium transition hover:bg-purple-500 disabled:opacity-40"
         >
           Send
         </button>

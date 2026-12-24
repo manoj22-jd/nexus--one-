@@ -1,51 +1,96 @@
 import { useEffect, useState } from 'react'
+import { authHeaders } from '../authToken'
 
 type Note = {
   id: number
   text: string
-  time: string
+  created_at: string
 }
 
-const STORAGE_KEY = 'nexus-one-notes'
+const API_URL = 'http://127.0.0.1:8000/api/v1/notes'
 
-function loadNotes(): Note[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === null) return []
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
+function formatTime(value: string) {
+  const date = new Date(value.replace(' ', 'T') + 'Z')
+  if (Number.isNaN(date.getTime())) return value
+  return date.toLocaleString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 function NotesCard() {
-  const [notes, setNotes] = useState<Note[]>(loadNotes)
+  const [notes, setNotes] = useState<Note[]>([])
   const [input, setInput] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes))
-    } catch {
-      // storage unavailable: notes still work, they just won't be saved
+  async function problem(response: Response) {
+    if (response.status === 401) {
+      return 'Your sign-in has expired. Please sign out and sign in again.'
     }
-  }, [notes])
-
-  function addNote() {
-    const clean = input.trim()
-    if (clean === '') return
-    const time = new Date().toLocaleString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-    setNotes((old) => [{ id: Date.now(), text: clean, time }, ...old])
-    setInput('')
+    try {
+      const body = await response.json()
+      if (typeof body.detail === 'string') return body.detail
+    } catch {
+      // no readable detail
+    }
+    return 'The backend returned an error (code ' + response.status + ').'
   }
 
-  function deleteNote(id: number) {
-    setNotes((old) => old.filter((n) => n.id !== id))
+  useEffect(() => {
+    fetch(API_URL, { headers: authHeaders() })
+      .then(async (response) => {
+        if (response.ok) {
+          setNotes(await response.json())
+        } else {
+          setMessage(await problem(response))
+        }
+      })
+      .catch(() =>
+        setMessage('I cannot reach the backend. Check that the backend server is running.')
+      )
+      .finally(() => setLoading(false))
+  }, [])
+
+  async function addNote() {
+    const clean = input.trim()
+    if (clean === '') return
+    setMessage('')
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ text: clean }),
+      })
+      if (response.ok) {
+        const created: Note = await response.json()
+        setNotes((old) => [created, ...old])
+        setInput('')
+      } else {
+        setMessage(await problem(response))
+      }
+    } catch {
+      setMessage('I cannot reach the backend. Check that the backend server is running.')
+    }
+  }
+
+  async function deleteNote(id: number) {
+    setMessage('')
+    try {
+      const response = await fetch(API_URL + '/' + id, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      if (response.ok) {
+        setNotes((old) => old.filter((n) => n.id !== id))
+      } else {
+        setMessage(await problem(response))
+      }
+    } catch {
+      setMessage('I cannot reach the backend. Check that the backend server is running.')
+    }
   }
 
   return (
@@ -68,7 +113,15 @@ function NotesCard() {
         Save note
       </button>
 
-      {notes.length === 0 && (
+      {message !== '' && (
+        <p className="mt-3 text-sm text-red-300">{message}</p>
+      )}
+
+      {loading && (
+        <p className="mt-4 text-sm text-purple-200/60">Loading your notes...</p>
+      )}
+
+      {!loading && notes.length === 0 && message === '' && (
         <p className="mt-4 text-sm text-purple-200/60">
           No notes yet. Write one above.
         </p>
@@ -79,7 +132,9 @@ function NotesCard() {
           <li key={n.id} className="rounded-xl bg-white/5 px-3 py-2">
             <p className="whitespace-pre-wrap text-sm text-white">{n.text}</p>
             <div className="mt-1 flex items-center justify-between">
-              <span className="text-xs text-purple-200/50">{n.time}</span>
+              <span className="text-xs text-purple-200/50">
+                {formatTime(n.created_at)}
+              </span>
               <button
                 onClick={() => deleteNote(n.id)}
                 className="text-xs text-red-300/70 hover:text-red-300"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authHeaders } from '../authToken'
 
 type Stats = {
   tasksDone: number
@@ -6,6 +7,8 @@ type Stats = {
   upcomingExams: number
   notes: number
 }
+
+const BASE = 'http://127.0.0.1:8000/api/v1'
 
 function readList(key: string): any[] {
   try {
@@ -18,30 +21,56 @@ function readList(key: string): any[] {
   }
 }
 
-function readStats(): Stats {
-  const tasks = readList('nexus-one-tasks')
+function countUpcomingExams() {
   const exams = readList('nexus-one-exams')
-  const notes = readList('nexus-one-notes')
-
   const today = new Date()
   today.setHours(0, 0, 0, 0)
+  return exams.filter(
+    (e) => new Date(e.date + 'T00:00:00').getTime() >= today.getTime()
+  ).length
+}
 
-  return {
-    tasksDone: tasks.filter((t) => t.done === true).length,
-    tasksTotal: tasks.length,
-    upcomingExams: exams.filter(
-      (e) => new Date(e.date + 'T00:00:00').getTime() >= today.getTime()
-    ).length,
-    notes: notes.length,
+async function getList(path: string): Promise<any[] | null> {
+  try {
+    const response = await fetch(BASE + path, { headers: authHeaders() })
+    if (!response.ok) return null
+    const data = await response.json()
+    return Array.isArray(data) ? data : null
+  } catch {
+    return null
   }
 }
 
 function StatsCard() {
-  const [stats, setStats] = useState<Stats>(readStats)
+  const [stats, setStats] = useState<Stats>({
+    tasksDone: 0,
+    tasksTotal: 0,
+    upcomingExams: countUpcomingExams(),
+    notes: 0,
+  })
 
   useEffect(() => {
-    const timer = setInterval(() => setStats(readStats()), 1000)
-    return () => clearInterval(timer)
+    let active = true
+
+    async function refresh() {
+      const tasks = await getList('/tasks')
+      const notes = await getList('/notes')
+      if (!active) return
+
+      setStats((old) => ({
+        tasksDone: tasks ? tasks.filter((t) => t.done).length : old.tasksDone,
+        tasksTotal: tasks ? tasks.length : old.tasksTotal,
+        upcomingExams: countUpcomingExams(),
+        notes: notes ? notes.length : old.notes,
+      }))
+    }
+
+    refresh()
+    const timer = setInterval(refresh, 3000)
+    return () => {
+      active = false
+      clearInterval(timer)
+    }
   }, [])
 
   const boxes = [

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authHeaders } from '../authToken'
 
 type Exam = {
   id: number
@@ -6,18 +7,7 @@ type Exam = {
   date: string
 }
 
-const STORAGE_KEY = 'nexus-one-exams'
-
-function loadExams(): Exam[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === null) return []
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
+const API_URL = 'http://127.0.0.1:8000/api/v1/exams'
 
 function daysLeft(date: string) {
   const today = new Date()
@@ -27,32 +17,83 @@ function daysLeft(date: string) {
 }
 
 function ExamCard() {
-  const [exams, setExams] = useState<Exam[]>(loadExams)
+  const [exams, setExams] = useState<Exam[]>([])
   const [subject, setSubject] = useState('')
   const [date, setDate] = useState('')
+  const [message, setMessage] = useState('')
+  const [loading, setLoading] = useState(true)
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(exams))
-    } catch {
-      // storage unavailable: exams still work, they just won't be saved
+  async function problem(response: Response) {
+    if (response.status === 401) {
+      return 'Your sign-in has expired. Please sign out and sign in again.'
     }
-  }, [exams])
-
-  function addExam() {
-    const clean = subject.trim()
-    if (clean === '' || date === '') return
-    setExams((old) =>
-      [...old, { id: Date.now(), subject: clean, date }].sort((a, b) =>
-        a.date.localeCompare(b.date)
-      )
-    )
-    setSubject('')
-    setDate('')
+    try {
+      const body = await response.json()
+      if (typeof body.detail === 'string') return body.detail
+    } catch {
+      // no readable detail
+    }
+    return 'The backend returned an error (code ' + response.status + ').'
   }
 
-  function deleteExam(id: number) {
-    setExams((old) => old.filter((e) => e.id !== id))
+  useEffect(() => {
+    fetch(API_URL, { headers: authHeaders() })
+      .then(async (response) => {
+        if (response.ok) {
+          setExams(await response.json())
+        } else {
+          setMessage(await problem(response))
+        }
+      })
+      .catch(() =>
+        setMessage('I cannot reach the backend. Check that the backend server is running.')
+      )
+      .finally(() => setLoading(false))
+  }, [])
+
+  async function addExam() {
+    const clean = subject.trim()
+    if (clean === '' || date === '') {
+      setMessage('Please type a subject and pick a date.')
+      return
+    }
+    setMessage('')
+    try {
+      const response = await fetch(API_URL, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ subject: clean, exam_date: date }),
+      })
+      if (response.ok) {
+        const created: Exam = await response.json()
+        setExams((old) =>
+          [...old, created].sort((a, b) => a.date.localeCompare(b.date))
+        )
+        setSubject('')
+        setDate('')
+      } else {
+        setMessage(await problem(response))
+      }
+    } catch {
+      setMessage('I cannot reach the backend. Check that the backend server is running.')
+    }
+  }
+
+  async function deleteExam(id: number) {
+    setMessage('')
+    try {
+      const response = await fetch(API_URL + '/' + id, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+      if (response.ok) {
+        setExams((old) => old.filter((e) => e.id !== id))
+      } else {
+        setMessage(await problem(response))
+      }
+    } catch {
+      setMessage('I cannot reach the backend. Check that the backend server is running.')
+    }
   }
 
   return (
@@ -60,6 +101,14 @@ function ExamCard() {
       <h3 className="mb-4 text-lg font-semibold text-purple-100">
         🎓 Exam Countdown
       </h3>
+
+      {message !== '' && (
+        <p className="mb-3 text-sm text-red-300">{message}</p>
+      )}
+
+      {loading && (
+        <p className="text-sm text-purple-200/60">Loading your exams...</p>
+      )}
 
       <ul className="space-y-2">
         {exams.map((e) => {
@@ -101,7 +150,7 @@ function ExamCard() {
         })}
       </ul>
 
-      {exams.length === 0 && (
+      {!loading && exams.length === 0 && message === '' && (
         <p className="text-sm text-purple-200/60">
           No exams added yet. Add one below.
         </p>

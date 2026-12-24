@@ -14,6 +14,9 @@ load_dotenv(Path(__file__).parent / ".env")
 
 from auth import require_user, router as auth_router  # noqa: E402
 from db import init_db  # noqa: E402
+from exams import router as exams_router  # noqa: E402
+from notes import router as notes_router  # noqa: E402
+from tasks import router as tasks_router  # noqa: E402
 
 API_KEY = os.getenv("GEMINI_API_KEY", "")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
@@ -36,11 +39,14 @@ app = FastAPI(title="NEXUS ONE Backend")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_methods=["GET", "POST"],
+    allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
 
 app.include_router(auth_router)
+app.include_router(tasks_router)
+app.include_router(notes_router)
+app.include_router(exams_router)
 
 
 class ChatRequest(BaseModel):
