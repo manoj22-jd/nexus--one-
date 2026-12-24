@@ -126,7 +126,7 @@ function App() {
                   <DataCard />
                 </div>
               </>
-                                   ) : active === 'SKILLVERSE' ? (
+                                      ) : active === 'SKILLVERSE' ? (
               <SkillversePage onBack={() => setActive('Home')} />
             ) : active === 'NEXUS' ? (
               <NexusPage onBack={() => setActive('Home')} />
@@ -134,9 +134,11 @@ function App() {
               <LifeOsPage onBack={() => setActive('Home')} />
             ) : active === 'WORLD BRAIN' ? (
               <WorldBrainPage onBack={() => setActive('Home')} />
+            ) : active === 'SEE AI' ? (
+              <SeeAiPage onBack={() => setActive('Home')} />
             ) : (
               <ModulePage label={active} onBack={() => setActive('Home')} />
-            )} 
+            )}         
           </main>
 
           <ChatPanel />

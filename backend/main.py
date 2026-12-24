@@ -1,3 +1,4 @@
+import base64
 import logging
 import os
 from datetime import date
@@ -229,3 +230,44 @@ def research(req: ResearchRequest, user=Depends(require_user)):
         summary=data.summary.strip(),
         sources=[s.strip() for s in data.sources if s.strip()][:5],
     )
+class VisionRequest(BaseModel):
+    image_base64: str = Field(min_length=10)
+    mime_type: str = Field(default="image/png", max_length=50)
+    question: str = Field(default="Describe this image in detail.", max_length=500)
+
+
+class VisionResponse(BaseModel):
+    answer: str
+
+
+@app.post("/api/v1/vision/analyze", response_model=VisionResponse)
+def vision_analyze(req: VisionRequest, user=Depends(require_user)):
+    if client is None:
+        raise HTTPException(status_code=503, detail="AI key is not configured")
+
+    try:
+        image_bytes = base64.b64decode(req.image_base64)
+    except Exception:
+        raise HTTPException(status_code=400, detail="The image data could not be read")
+
+    if len(image_bytes) > 8 * 1024 * 1024:
+        raise HTTPException(status_code=400, detail="Image is too large (max 8 MB)")
+
+    try:
+        response = client.models.generate_content(
+            model=MODEL,
+            contents=[
+                types.Part.from_bytes(data=image_bytes, mime_type=req.mime_type),
+                req.question.strip(),
+            ],
+            config=types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT),
+        )
+        text = (response.text or "").strip()
+    except Exception as error:
+        logger.error("Vision call failed: %s: %s", type(error).__name__, error)
+        raise HTTPException(status_code=502, detail="The AI service returned an error")
+
+    if text == "":
+        text = "I could not analyze that image. Please try a clearer picture."
+
+    return VisionResponse(answer=text)
