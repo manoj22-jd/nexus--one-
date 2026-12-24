@@ -1,5 +1,19 @@
 @import "tailwindcss";
 
+:root {
+  --nx-bg: #05020d;
+  --nx-surface: #0c0620;
+  --nx-primary: #7c3aed;
+  --nx-primary-light: #a78bfa;
+  --nx-secondary: #d946ef;
+  --nx-cyan: #22d3ee;
+  --nx-gold: #fbbf24;
+  --nx-success: #10b981;
+  --nx-danger: #f43f5e;
+  --nx-text: #f5f3ff;
+  --nx-muted: #a1a1aa;
+}
+
 @keyframes fadeUp {
   from {
     opacity: 0;
@@ -29,11 +43,50 @@
   }
 }
 
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
 html, body, #root {
   height: 100%;
 }
 
 body {
-  background: #070312;
+  background: var(--nx-bg);
+  color: var(--nx-text);
   -webkit-font-smoothing: antialiased;
+}
+
+/* Extra utility classes for the premium look */
+.nx-shimmer {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(168, 85, 247, 0.15),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: shimmer 3s linear infinite;
+}
+
+.nx-gradient-text {
+  background: linear-gradient(135deg, #ffffff 0%, #c4b5fd 50%, #f0abfc 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.nx-glass {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.07) 0%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(24px);
 }

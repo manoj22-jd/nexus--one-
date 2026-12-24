@@ -37,16 +37,18 @@ function Intro({ onDone }: IntroProps) {
   return (
     <div
       className={
-        'fixed inset-0 z-50 flex items-center justify-center bg-[#070312] transition-opacity duration-600 ' +
+        'fixed inset-0 z-50 flex items-center justify-center bg-[#05020d] transition-opacity duration-600 ' +
         (leaving ? 'opacity-0' : 'opacity-100')
       }
     >
+      {/* three-hue ambient orbs */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-[500px] w-[500px] rounded-full bg-purple-600/30 blur-[120px] animate-[drift_8s_ease-in-out_infinite]" />
-        <div className="absolute -bottom-40 -right-40 h-[500px] w-[500px] rounded-full bg-fuchsia-600/25 blur-[120px] animate-[drift_10s_ease-in-out_infinite_reverse]" />
-        <div className="absolute left-1/2 top-1/2 h-[300px] w-[300px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-indigo-500/20 blur-[100px] animate-[pulse_4s_ease-in-out_infinite]" />
+        <div className="absolute -left-40 -top-40 h-[520px] w-[520px] rounded-full bg-violet-600/35 blur-[120px] animate-[drift_8s_ease-in-out_infinite]" />
+        <div className="absolute -bottom-40 -right-40 h-[520px] w-[520px] rounded-full bg-fuchsia-600/30 blur-[120px] animate-[drift_10s_ease-in-out_infinite_reverse]" />
+        <div className="absolute left-1/2 top-1/2 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-cyan-500/20 blur-[100px] animate-[pulse_4s_ease-in-out_infinite]" />
       </div>
 
+      {/* grid */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.07]"
         style={{
@@ -58,32 +60,32 @@ function Intro({ onDone }: IntroProps) {
 
       <div className="relative text-center">
         <div className="mx-auto mb-8 flex h-32 w-32 items-center justify-center">
-          <div className="absolute h-32 w-32 rounded-full border border-purple-400/30 animate-[spin_6s_linear_infinite]">
-            <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-purple-400 shadow-[0_0_20px_4px_rgba(168,85,247,0.8)]" />
+          <div className="absolute h-32 w-32 rounded-full border border-violet-400/40 animate-[spin_6s_linear_infinite]">
+            <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-violet-400 shadow-[0_0_22px_5px_rgba(168,85,247,0.9)]" />
           </div>
-          <div className="absolute h-24 w-24 rounded-full border border-fuchsia-400/20 animate-[spin_4s_linear_infinite_reverse]">
-            <span className="absolute -top-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-fuchsia-400 shadow-[0_0_16px_3px_rgba(232,121,249,0.8)]" />
+          <div className="absolute h-24 w-24 rounded-full border border-cyan-400/30 animate-[spin_4s_linear_infinite_reverse]">
+            <span className="absolute -top-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-cyan-400 shadow-[0_0_18px_4px_rgba(34,211,238,0.9)]" />
           </div>
-          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-500 via-fuchsia-500 to-indigo-500 text-2xl font-black shadow-[0_0_40px_rgba(168,85,247,0.6)]">
+          <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 text-2xl font-black shadow-[0_0_44px_rgba(168,85,247,0.7)]">
             N
           </div>
         </div>
 
-        <h1 className="bg-gradient-to-r from-white via-purple-200 to-fuchsia-200 bg-clip-text text-5xl font-black tracking-tight text-transparent opacity-0 animate-[fadeUp_1s_ease-out_0.3s_forwards]">
+        <h1 className="nx-gradient-text text-5xl font-black tracking-tight opacity-0 animate-[fadeUp_1s_ease-out_0.3s_forwards]">
           NEXUS ONE
         </h1>
-        <p className="mt-3 text-sm tracking-[0.3em] text-purple-200/60 opacity-0 animate-[fadeUp_1s_ease-out_0.8s_forwards]">
+        <p className="mt-3 text-sm tracking-[0.3em] text-cyan-200/60 opacity-0 animate-[fadeUp_1s_ease-out_0.8s_forwards]">
           UNIVERSAL AI ECOSYSTEM
         </p>
 
         <div className="mx-auto mt-10 h-0.5 w-64 overflow-hidden rounded-full bg-white/10 opacity-0 animate-[fadeUp_1s_ease-out_1.2s_forwards]">
-          <div className="h-full w-full origin-left animate-[load_2s_ease-out_forwards] bg-gradient-to-r from-purple-500 to-fuchsia-400" />
+          <div className="h-full w-full origin-left animate-[load_2s_ease-out_forwards] bg-gradient-to-r from-violet-500 via-fuchsia-500 to-cyan-400" />
         </div>
       </div>
 
       <button
         onClick={skip}
-        className="absolute bottom-8 right-8 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs text-purple-200/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
+        className="absolute bottom-8 right-8 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs text-cyan-200/70 backdrop-blur transition hover:bg-white/10 hover:text-white"
       >
         Skip intro →
       </button>
