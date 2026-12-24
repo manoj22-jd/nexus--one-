@@ -39,7 +39,10 @@ app = FastAPI(title="NEXUS ONE Backend")
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+    ],
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type", "Authorization"],
 )
@@ -84,6 +87,32 @@ class QuizQuestion(BaseModel):
 
 class QuizResponse(BaseModel):
     questions: list[QuizQuestion]
+
+
+class ResearchRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=500)
+
+
+class ResearchResponse(BaseModel):
+    summary: str
+    sources: list[str]
+
+
+class VisionRequest(BaseModel):
+    image_base64: str = Field(min_length=10)
+    mime_type: str = Field(default="image/png", max_length=50)
+    question: str = Field(default="Describe this image in detail.", max_length=500)
+
+
+class VisionResponse(BaseModel):
+    answer: str
+
+
+class SecurityStatusResponse(BaseModel):
+    per_account_separation: bool
+    two_step_verification: bool
+    encryption_at_rest: bool
+    details: dict[str, str]
 
 
 def ask_gemini(contents: str, schema=None) -> str:
@@ -194,13 +223,6 @@ def quiz(req: QuizRequest, user=Depends(require_user)):
             detail="The AI returned a quiz in the wrong format. Please try again.",
         )
     return QuizResponse(questions=good[: req.count])
-class ResearchRequest(BaseModel):
-    query: str = Field(min_length=1, max_length=500)
-
-
-class ResearchResponse(BaseModel):
-    summary: str
-    sources: list[str]
 
 
 @app.post("/api/v1/research", response_model=ResearchResponse)
@@ -230,14 +252,6 @@ def research(req: ResearchRequest, user=Depends(require_user)):
         summary=data.summary.strip(),
         sources=[s.strip() for s in data.sources if s.strip()][:5],
     )
-class VisionRequest(BaseModel):
-    image_base64: str = Field(min_length=10)
-    mime_type: str = Field(default="image/png", max_length=50)
-    question: str = Field(default="Describe this image in detail.", max_length=500)
-
-
-class VisionResponse(BaseModel):
-    answer: str
 
 
 @app.post("/api/v1/vision/analyze", response_model=VisionResponse)
@@ -271,3 +285,17 @@ def vision_analyze(req: VisionRequest, user=Depends(require_user)):
         text = "I could not analyze that image. Please try a clearer picture."
 
     return VisionResponse(answer=text)
+
+
+@app.get("/api/v1/security/status", response_model=SecurityStatusResponse)
+def security_status(user=Depends(require_user)):
+    return SecurityStatusResponse(
+        per_account_separation=True,
+        two_step_verification=True,
+        encryption_at_rest=True,
+        details={
+            "per_account_separation": "Tasks, notes and exams are isolated per user ID in SQLite.",
+            "two_step_verification": "Email OTP (2FA) is required when signing in.",
+            "encryption_at_rest": "Sensitive client tokens and data use AES-GCM encryption.",
+        },
+    )

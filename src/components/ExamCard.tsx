@@ -3,56 +3,98 @@ import { useEffect, useState } from 'react'
 type Exam = {
   id: number
   subject: string
-  date: string
+  exam_date: string
 }
 
-const STORAGE_KEY = 'nexus-one-exams'
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = `${API_BASE}/api/v1/exams`
 
-function loadExams(): Exam[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === null) return []
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function daysLeft(date: string) {
+function daysLeft(dateStr: string) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  const exam = new Date(date + 'T00:00:00')
+  const exam = new Date(dateStr + 'T00:00:00')
   return Math.round((exam.getTime() - today.getTime()) / 86400000)
 }
 
 function ExamCard() {
-  const [exams, setExams] = useState<Exam[]>(loadExams)
+  const [exams, setExams] = useState<Exam[]>([])
   const [subject, setSubject] = useState('')
   const [date, setDate] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  function authHeaders() {
+    const token = sessionStorage.getItem('nexus-one-token')
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    }
+  }
+
+  async function loadExams() {
+    setLoading(true)
+    try {
+      const res = await fetch(API_URL, { headers: authHeaders() })
+      if (!res.ok) throw new Error('failed')
+      const data = await res.json()
+      setExams(
+        Array.isArray(data)
+          ? data.map((e: any) => ({
+              id: e.id,
+              subject: e.subject,
+              exam_date: e.exam_date || e.date,
+            }))
+          : []
+      )
+    } catch {
+      setExams([])
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
+    loadExams()
+  }, [])
+
+  async function addExam() {
+    const clean = subject.trim()
+    if (clean === '' || date === '') return
+    setSubject('')
+    setDate('')
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(exams))
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ subject: clean, exam_date: date }),
+      })
+      if (res.ok) {
+        const created = await res.json()
+        const newExam: Exam = {
+          id: created.id,
+          subject: created.subject,
+          exam_date: created.exam_date || created.date || date,
+        }
+        setExams((old) =>
+          [...old, newExam].sort((a, b) =>
+            a.exam_date.localeCompare(b.exam_date)
+          )
+        )
+      }
     } catch {
       // ignore
     }
-  }, [exams])
-
-  function addExam() {
-    const clean = subject.trim()
-    if (clean === '' || date === '') return
-    setExams((old) =>
-      [...old, { id: Date.now(), subject: clean, date }].sort((a, b) =>
-        a.date.localeCompare(b.date)
-      )
-    )
-    setSubject('')
-    setDate('')
   }
 
-  function deleteExam(id: number) {
+  async function deleteExam(id: number) {
     setExams((old) => old.filter((e) => e.id !== id))
+    try {
+      await fetch(`${API_URL}/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+    } catch {
+      // ignore
+    }
   }
 
   return (
@@ -61,9 +103,13 @@ function ExamCard() {
 
       <h3 className="nx-label relative mb-4">Exam Countdown</h3>
 
+      {loading && (
+        <p className="relative text-xs text-teal-200/50">Loading exams...</p>
+      )}
+
       <ul className="relative space-y-2">
         {exams.map((e) => {
-          const left = daysLeft(e.date)
+          const left = daysLeft(e.exam_date)
           let label = left + 'd left'
           if (left === 1) label = '1d left'
           if (left === 0) label = 'Today'
@@ -76,7 +122,7 @@ function ExamCard() {
             >
               <div className="flex-1">
                 <p className="text-xs font-semibold text-white">{e.subject}</p>
-                <p className="text-[10px] text-teal-200/50">{e.date}</p>
+                <p className="text-[10px] text-teal-200/50">{e.exam_date}</p>
               </div>
               <span
                 className={
@@ -101,7 +147,7 @@ function ExamCard() {
         })}
       </ul>
 
-      {exams.length === 0 && (
+      {!loading && exams.length === 0 && (
         <p className="relative text-xs text-teal-200/40">
           No exams yet. Add one below.
         </p>

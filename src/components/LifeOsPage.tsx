@@ -3,6 +3,8 @@ import TasksCard from './TasksCard'
 import NotesCard from './NotesCard'
 import ExamCard from './ExamCard'
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+
 type LifeOsPageProps = {
   onBack: () => void
 }
@@ -14,40 +16,52 @@ type Overview = {
   upcomingExams: number
 }
 
-function readList(key: string): any[] {
-  try {
-    const saved = localStorage.getItem(key)
-    if (saved === null) return []
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function readOverview(): Overview {
-  const tasks = readList('nexus-one-tasks')
-  const notes = readList('nexus-one-notes')
-  const exams = readList('nexus-one-exams')
-
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  return {
-    tasksDone: tasks.filter((t) => t.done === true).length,
-    tasksTotal: tasks.length,
-    notes: notes.length,
-    upcomingExams: exams.filter(
-      (e) => new Date(e.date + 'T00:00:00').getTime() >= today.getTime()
-    ).length,
-  }
-}
-
 function LifeOsPage({ onBack }: LifeOsPageProps) {
-  const [overview, setOverview] = useState<Overview>(readOverview)
+  const [overview, setOverview] = useState<Overview>({
+    tasksDone: 0,
+    tasksTotal: 0,
+    notes: 0,
+    upcomingExams: 0,
+  })
+
+  function authHeaders() {
+    const token = sessionStorage.getItem('nexus-one-token')
+    return token ? { Authorization: 'Bearer ' + token } : {}
+  }
+
+  async function load() {
+    try {
+      const [tasksRes, notesRes, examsRes] = await Promise.all([
+        fetch(`${API_BASE}/api/v1/tasks`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/v1/notes`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/v1/exams`, { headers: authHeaders() }),
+      ])
+      const tasks = tasksRes.ok ? await tasksRes.json() : []
+      const notes = notesRes.ok ? await notesRes.json() : []
+      const exams = examsRes.ok ? await examsRes.json() : []
+
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+
+      setOverview({
+        tasksDone: Array.isArray(tasks) ? tasks.filter((t: any) => t.done).length : 0,
+        tasksTotal: Array.isArray(tasks) ? tasks.length : 0,
+        notes: Array.isArray(notes) ? notes.length : 0,
+        upcomingExams: Array.isArray(exams)
+          ? exams.filter((e: any) => {
+              const d = e.exam_date || e.date
+              return d && new Date(d + 'T00:00:00').getTime() >= today.getTime()
+            }).length
+          : 0,
+      })
+    } catch {
+      // ignore
+    }
+  }
 
   useEffect(() => {
-    const timer = setInterval(() => setOverview(readOverview()), 1000)
+    load()
+    const timer = setInterval(load, 3000)
     return () => clearInterval(timer)
   }, [])
 
@@ -55,50 +69,44 @@ function LifeOsPage({ onBack }: LifeOsPageProps) {
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs tracking-[0.25em] text-cyan-300/70">
+          <p className="text-xs tracking-[0.25em] text-[#00f5d4]/70">
             MODULE 2 OF 7
           </p>
           <h2 className="nx-gradient-text mt-1 text-3xl font-black">
             LIFE OS
           </h2>
-          <p className="mt-1 text-sm text-purple-200/70">
+          <p className="mt-1 text-sm text-teal-200/70">
             Your personal workspace for tasks, notes, exams and goals.
           </p>
         </div>
 
         <button onClick={onBack} className="nx-btn">
-          ← Back to Home
+          ← BACK TO HOME
         </button>
       </div>
 
-      {/* quick overview */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="nx-panel">
-          <p className="text-xs tracking-widest text-purple-300/60">TASKS</p>
+          <p className="text-[10px] tracking-widest text-[#00f5d4]/70">TASKS</p>
           <p className="mt-2 text-3xl font-black text-white">
             {overview.tasksDone} / {overview.tasksTotal}
           </p>
-          <p className="mt-1 text-xs text-purple-200/60">Completed</p>
+          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">COMPLETED</p>
         </div>
-
         <div className="nx-panel">
-          <p className="text-xs tracking-widest text-purple-300/60">NOTES</p>
-          <p className="mt-2 text-3xl font-black text-white">
-            {overview.notes}
-          </p>
-          <p className="mt-1 text-xs text-purple-200/60">Saved</p>
+          <p className="text-[10px] tracking-widest text-[#00f5d4]/70">NOTES</p>
+          <p className="mt-2 text-3xl font-black text-white">{overview.notes}</p>
+          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">SAVED</p>
         </div>
-
         <div className="nx-panel">
-          <p className="text-xs tracking-widest text-purple-300/60">EXAMS</p>
+          <p className="text-[10px] tracking-widest text-[#00f5d4]/70">EXAMS</p>
           <p className="mt-2 text-3xl font-black text-white">
             {overview.upcomingExams}
           </p>
-          <p className="mt-1 text-xs text-purple-200/60">Upcoming</p>
+          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">UPCOMING</p>
         </div>
       </div>
 
-      {/* main working area */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <TasksCard />
         <ExamCard />

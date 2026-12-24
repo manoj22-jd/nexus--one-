@@ -8,7 +8,7 @@ type SettingsPageProps = {
 }
 
 function SettingsPage({ onBack }: SettingsPageProps) {
-  const [theme, setTheme] = useState('dark')
+  const [theme, setTheme] = useState('observatory')
   const [lang, setLang] = useState('en-IN')
   const [saved, setSaved] = useState('')
 
@@ -38,57 +38,57 @@ function SettingsPage({ onBack }: SettingsPageProps) {
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs tracking-[0.25em] text-cyan-300/70">
-            SYSTEM
+          <p className="text-xs tracking-[0.25em] text-[#00f5d4]/70">
+            SYSTEM // CONFIG
           </p>
           <h2 className="nx-gradient-text mt-1 text-3xl font-black">
             SETTINGS
           </h2>
-          <p className="mt-1 text-sm text-purple-200/70">
+          <p className="mt-1 text-sm text-teal-200/70">
             Preferences and account controls.
           </p>
         </div>
 
         <button onClick={onBack} className="nx-btn">
-          ← Back to Home
+          ← BACK TO HOME
         </button>
       </div>
 
       <div className="nx-panel">
         <div className="nx-panel-glow" />
-        <h3 className="nx-label relative mb-4">Appearance</h3>
+        <h3 className="nx-label relative mb-4">APPEARANCE</h3>
 
-        <div className="relative space-y-4">
+        <div className="relative space-y-5">
           <div>
-            <p className="mb-2 text-xs tracking-widest text-purple-300/70">
+            <p className="mb-2 text-[10px] tracking-widest text-[#00f5d4]/70">
               THEME
             </p>
             <div className="flex gap-2">
               {[
-                { value: 'dark', label: '🌙 Dark' },
-                { value: 'midnight', label: '✨ Midnight' },
+                { value: 'observatory', label: '◈ Observatory' },
+                { value: 'midnight', label: '◆ Midnight' },
               ].map((t) => (
                 <button
                   key={t.value}
                   onClick={() => setTheme(t.value)}
                   className={
-                    'rounded-xl border px-4 py-2 text-sm transition ' +
+                    'border px-4 py-2 text-xs font-semibold uppercase tracking-wider transition ' +
                     (theme === t.value
-                      ? 'border-cyan-400/60 bg-cyan-400/10 text-cyan-200'
-                      : 'border-white/10 bg-white/[0.03] text-purple-100/70 hover:bg-white/10')
+                      ? 'border-[#00f5d4] bg-[#00f5d4]/15 text-[#00f5d4]'
+                      : 'border-white/10 bg-white/[0.03] text-teal-100/70 hover:border-[#00f5d4]/40 hover:bg-white/10')
                   }
                 >
                   {t.label}
                 </button>
               ))}
             </div>
-            <p className="mt-2 text-xs text-purple-200/50">
+            <p className="mt-2 text-[11px] text-teal-200/50">
               Theme preference is saved and will be applied in a future update.
             </p>
           </div>
 
           <div>
-            <p className="mb-2 text-xs tracking-widest text-purple-300/70">
+            <p className="mb-2 text-[10px] tracking-widest text-[#00f5d4]/70">
               LANGUAGE
             </p>
             <select
@@ -103,11 +103,11 @@ function SettingsPage({ onBack }: SettingsPageProps) {
           </div>
 
           <button onClick={save} className="nx-btn">
-            Save preferences
+            SAVE PREFERENCES
           </button>
 
           {saved !== '' && (
-            <p className="rounded-lg border border-emerald-400/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-200">
+            <p className="border border-[#00f5d4]/40 bg-[#00f5d4]/10 px-3 py-2 text-sm text-[#00f5d4]">
               {saved}
             </p>
           )}
@@ -115,23 +115,24 @@ function SettingsPage({ onBack }: SettingsPageProps) {
       </div>
 
       <div className="nx-panel">
-        <h3 className="nx-label mb-4">Account</h3>
-        <ul className="space-y-2 text-sm text-purple-100/80">
-          <li className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
+        <div className="nx-panel-glow" />
+        <h3 className="nx-label relative mb-4">ACCOUNT</h3>
+        <ul className="relative space-y-2 text-sm text-teal-100/80">
+          <li className="flex items-center justify-between border border-white/5 bg-white/[0.02] px-3 py-2">
             <span>Signed in</span>
-            <span className="text-cyan-200">Yes</span>
+            <span className="text-[#00f5d4]">Yes</span>
           </li>
-          <li className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
+          <li className="flex items-center justify-between border border-white/5 bg-white/[0.02] px-3 py-2">
             <span>Password security</span>
-            <span className="text-cyan-200">Argon2 hash</span>
+            <span className="text-[#00f5d4]">Argon2 hash</span>
           </li>
-          <li className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
+          <li className="flex items-center justify-between border border-white/5 bg-white/[0.02] px-3 py-2">
             <span>Session storage</span>
-            <span className="text-cyan-200">JWT in sessionStorage</span>
+            <span className="text-[#00f5d4]">JWT in sessionStorage</span>
           </li>
-          <li className="flex items-center justify-between rounded-xl border border-white/5 bg-white/[0.03] px-3 py-2">
+          <li className="flex items-center justify-between border border-white/5 bg-white/[0.02] px-3 py-2">
             <span>Delete account</span>
-            <span className="text-amber-200">Not built yet</span>
+            <span className="text-[#ffb703]">Not built yet</span>
           </li>
         </ul>
       </div>

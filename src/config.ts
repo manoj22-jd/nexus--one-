@@ -1,0 +1,11 @@
+export const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+export const AUTH_BASE = `${API_BASE}/api/v1/auth`
+export const CHAT_URL = `${API_BASE}/api/v1/ai/chat`
+export const LEARNING_BASE = `${API_BASE}/api/v1/learning`
+export const RESEARCH_URL = `${API_BASE}/api/v1/research`
+export const VISION_URL = `${API_BASE}/api/v1/vision/analyze`
+export const TASKS_URL = `${API_BASE}/api/v1/tasks`
+export const NOTES_URL = `${API_BASE}/api/v1/notes`
+export const EXAMS_URL = `${API_BASE}/api/v1/exams`
+export const SECURITY_URL = `${API_BASE}/api/v1/security/status`
+export const ME_URL = `${API_BASE}/api/v1/auth/me`

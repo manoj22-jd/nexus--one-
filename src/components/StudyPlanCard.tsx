@@ -7,7 +7,8 @@ type PlanDay = {
   items: string[]
 }
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/learning/study-plan'
+import { LEARNING_BASE } from '../config'
+const API_URL = `${LEARNING_BASE}/study-plan`
 
 function buildPlan(topics: string[], examDate: string): PlanDay[] | string {
   const today = new Date()

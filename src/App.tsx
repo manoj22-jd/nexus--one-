@@ -19,13 +19,14 @@ import SeeAiPage from './components/SeeAiPage'
 import SkillversePage from './components/SkillversePage'
 import ZeroAppPage from './components/ZeroAppPage'
 import HumanConnectPage from './components/HumanConnectPage'
+import SecurityPage from './components/SecurityPage'
+import SettingsPage from './components/SettingsPage'
 import ChatPanel from './components/ChatPanel'
 import AuthScreen from './components/AuthScreen'
 import type { User } from './components/AuthScreen'
-import SettingsPage from './components/SettingsPage'
 
 const TOKEN_KEY = 'nexus-one-token'
-const ME_URL = 'http://127.0.0.1:8000/api/v1/auth/me'
+import { ME_URL } from './config'
 
 function readToken(): string | null {
   try {
@@ -39,7 +40,7 @@ function saveToken(token: string) {
   try {
     sessionStorage.setItem(TOKEN_KEY, token)
   } catch {
-    // storage unavailable: you will need to sign in again after a refresh
+    // ignore
   }
 }
 
@@ -47,7 +48,7 @@ function clearToken() {
   try {
     sessionStorage.removeItem(TOKEN_KEY)
   } catch {
-    // nothing to clear
+    // ignore
   }
 }
 
@@ -61,11 +62,20 @@ function App() {
     const token = readToken()
     if (token === null) return
 
-    fetch(ME_URL, { headers: { Authorization: 'Bearer ' + token } })
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), 4000)
+
+    fetch(ME_URL, {
+      headers: { Authorization: 'Bearer ' + token },
+      signal: controller.signal,
+    })
       .then((response) => (response.ok ? response.json() : Promise.reject()))
       .then((data) => setUser(data))
       .catch(() => clearToken())
-      .finally(() => setChecking(false))
+      .finally(() => {
+        clearTimeout(timer)
+        setChecking(false)
+      })
   }, [])
 
   function handleSignedIn(signedInUser: User, token: string) {
@@ -82,7 +92,7 @@ function App() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#070312] text-purple-200">
+      <div className="flex min-h-screen items-center justify-center bg-[#05030c] text-teal-200">
         Checking your sign-in...
       </div>
     )
@@ -93,7 +103,7 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#05020d] text-white">
+    <div className="flex h-screen overflow-hidden bg-[#05030c] text-white">
       <Sidebar active={active} onSelect={setActive} />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -142,8 +152,10 @@ function App() {
               <SkillversePage onBack={() => setActive('Home')} />
             ) : active === 'ZERO APP' ? (
               <ZeroAppPage onBack={() => setActive('Home')} />
-                        ) : active === 'HUMAN CONNECT' ? (
+            ) : active === 'HUMAN CONNECT' ? (
               <HumanConnectPage onBack={() => setActive('Home')} />
+            ) : active === 'Security' ? (
+              <SecurityPage onBack={() => setActive('Home')} />
             ) : active === 'Settings' ? (
               <SettingsPage onBack={() => setActive('Home')} />
             ) : (

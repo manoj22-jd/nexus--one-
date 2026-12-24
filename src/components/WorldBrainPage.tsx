@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/research'
+import { RESEARCH_URL as API_URL } from '../config'
 
 type WorldBrainPageProps = {
   onBack: () => void

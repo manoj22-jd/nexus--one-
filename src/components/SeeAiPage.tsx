@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/vision/analyze'
+import { VISION_URL as API_URL } from '../config'
 
 type SeeAiPageProps = {
   onBack: () => void

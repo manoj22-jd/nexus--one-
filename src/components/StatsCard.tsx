@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { authHeaders } from '../authToken'
+
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 type Stats = {
   tasksDone: number
@@ -8,87 +9,85 @@ type Stats = {
   notes: number
 }
 
-const BASE = 'http://127.0.0.1:8000/api/v1'
-
-function readList(key: string): any[] {
-  try {
-    const saved = localStorage.getItem(key)
-    if (saved === null) return []
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
-
-function countUpcomingExams() {
-  const exams = readList('nexus-one-exams')
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  return exams.filter(
-    (e) => new Date(e.date + 'T00:00:00').getTime() >= today.getTime()
-  ).length
-}
-
-async function getList(path: string): Promise<any[] | null> {
-  try {
-    const response = await fetch(BASE + path, { headers: authHeaders() })
-    if (!response.ok) return null
-    const data = await response.json()
-    return Array.isArray(data) ? data : null
-  } catch {
-    return null
-  }
-}
-
 function StatsCard() {
   const [stats, setStats] = useState<Stats>({
     tasksDone: 0,
     tasksTotal: 0,
-    upcomingExams: countUpcomingExams(),
+    upcomingExams: 0,
     notes: 0,
   })
 
+  function authHeaders() {
+    const token = sessionStorage.getItem('nexus-one-token')
+    return token ? { Authorization: 'Bearer ' + token } : {}
+  }
+
+  async function loadStats() {
+    try {
+      const [tasksRes, notesRes, examsRes] = await Promise.all([
+        fetch(`${API_BASE}/api/v1/tasks`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/v1/notes`, { headers: authHeaders() }),
+        fetch(`${API_BASE}/api/v1/exams`, { headers: authHeaders() }),
+      ])
+
+      const tasks = tasksRes.ok ? await tasksRes.json() : []
+      const notes = notesRes.ok ? await notesRes.json() : []
+      const exams = examsRes.ok ? await examsRes.json() : []
+
+      const today = new Date()
+      today.setHours(0, 0, 0, 0)
+
+      setStats({
+        tasksDone: Array.isArray(tasks)
+          ? tasks.filter((t: any) => t.done).length
+          : 0,
+        tasksTotal: Array.isArray(tasks) ? tasks.length : 0,
+        upcomingExams: Array.isArray(exams)
+          ? exams.filter((e: any) => {
+              const d = e.exam_date || e.date
+              return d && new Date(d + 'T00:00:00').getTime() >= today.getTime()
+            }).length
+          : 0,
+        notes: Array.isArray(notes) ? notes.length : 0,
+      })
+    } catch {
+      // ignore
+    }
+  }
+
   useEffect(() => {
-    let active = true
-
-    async function refresh() {
-      const tasks = await getList('/tasks')
-      const notes = await getList('/notes')
-      if (!active) return
-
-      setStats((old) => ({
-        tasksDone: tasks ? tasks.filter((t) => t.done).length : old.tasksDone,
-        tasksTotal: tasks ? tasks.length : old.tasksTotal,
-        upcomingExams: countUpcomingExams(),
-        notes: notes ? notes.length : old.notes,
-      }))
-    }
-
-    refresh()
-    const timer = setInterval(refresh, 3000)
-    return () => {
-      active = false
-      clearInterval(timer)
-    }
+    loadStats()
+    const timer = setInterval(loadStats, 3000)
+    return () => clearInterval(timer)
   }, [])
 
   const boxes = [
-    { icon: '✅', value: stats.tasksDone + ' / ' + stats.tasksTotal, label: 'Tasks done' },
-    { icon: '🎓', value: String(stats.upcomingExams), label: 'Upcoming exams' },
-    { icon: '📝', value: String(stats.notes), label: 'Notes saved' },
+    {
+      icon: '✅',
+      value: stats.tasksDone + ' / ' + stats.tasksTotal,
+      label: 'Tasks done',
+    },
+    {
+      icon: '🎓',
+      value: String(stats.upcomingExams),
+      label: 'Upcoming exams',
+    },
+    {
+      icon: '📝',
+      value: String(stats.notes),
+      label: 'Notes saved',
+    },
   ]
 
   return (
     <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {boxes.map((b) => (
-        <div
-          key={b.label}
-          className="rounded-2xl border border-purple-400/20 bg-white/5 p-4 backdrop-blur-xl"
-        >
+        <div key={b.label} className="nx-panel">
           <p className="text-2xl">{b.icon}</p>
-          <p className="mt-2 text-2xl font-bold text-purple-100">{b.value}</p>
-          <p className="text-xs text-purple-200/60">{b.label}</p>
+          <p className="mt-2 text-2xl font-black text-white">{b.value}</p>
+          <p className="text-[10px] uppercase tracking-wider text-teal-200/50">
+            {b.label}
+          </p>
         </div>
       ))}
     </section>

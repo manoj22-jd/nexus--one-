@@ -1,6 +1,6 @@
 import { useState } from 'react'
 
-const BASE_URL = 'http://127.0.0.1:8000/api/v1/learning'
+import { LEARNING_BASE as BASE_URL } from '../config'
 
 type QuizQuestion = {
   q: string

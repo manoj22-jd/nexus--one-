@@ -5,7 +5,7 @@ type Message = {
   text: string
 }
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/ai/chat'
+import { CHAT_URL as API_URL } from '../config'
 
 const quickQuestions = [
   "What's on my agenda?",

@@ -21,10 +21,19 @@ def init_db() -> None:
                 email TEXT NOT NULL UNIQUE,
                 name TEXT NOT NULL,
                 password_hash TEXT NOT NULL,
+                date_of_birth TEXT,
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
+
+        # Migration for existing DBs created before date_of_birth existed
+        try:
+            conn.execute("ALTER TABLE users ADD COLUMN date_of_birth TEXT")
+        except sqlite3.OperationalError:
+            # Column already exists
+            pass
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS tasks (

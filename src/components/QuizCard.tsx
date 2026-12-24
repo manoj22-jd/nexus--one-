@@ -8,7 +8,8 @@ type Question = {
   explain: string
 }
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/learning/quiz'
+import { LEARNING_BASE } from '../config'
+const API_URL = `${LEARNING_BASE}/quiz`
 
 const builtIn: Question[] = [
   {

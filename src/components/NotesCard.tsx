@@ -3,49 +3,72 @@ import { useEffect, useState } from 'react'
 type Note = {
   id: number
   text: string
-  time: string
+  created_at?: string
 }
 
-const STORAGE_KEY = 'nexus-one-notes'
-
-function loadNotes(): Note[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === null) return []
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = `${API_BASE}/api/v1/notes`
 
 function NotesCard() {
-  const [notes, setNotes] = useState<Note[]>(loadNotes)
+  const [notes, setNotes] = useState<Note[]>([])
   const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  function authHeaders() {
+    const token = sessionStorage.getItem('nexus-one-token')
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    }
+  }
+
+  async function loadNotes() {
+    setLoading(true)
+    try {
+      const res = await fetch(API_URL, { headers: authHeaders() })
+      if (!res.ok) throw new Error('failed')
+      const data = await res.json()
+      setNotes(Array.isArray(data) ? data : [])
+    } catch {
+      setNotes([])
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
+    loadNotes()
+  }, [])
+
+  async function addNote() {
+    const clean = input.trim()
+    if (clean === '') return
+    setInput('')
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(notes))
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ text: clean }),
+      })
+      if (res.ok) {
+        const created = await res.json()
+        setNotes((old) => [created, ...old])
+      }
     } catch {
       // ignore
     }
-  }, [notes])
-
-  function addNote() {
-    const clean = input.trim()
-    if (clean === '') return
-    const time = new Date().toLocaleString('en-IN', {
-      day: 'numeric',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-    setNotes((old) => [{ id: Date.now(), text: clean, time }, ...old])
-    setInput('')
   }
 
-  function deleteNote(id: number) {
+  async function deleteNote(id: number) {
     setNotes((old) => old.filter((n) => n.id !== id))
+    try {
+      await fetch(`${API_URL}/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+    } catch {
+      // ignore
+    }
   }
 
   return (
@@ -65,7 +88,11 @@ function NotesCard() {
         Save note
       </button>
 
-      {notes.length === 0 && (
+      {loading && (
+        <p className="relative mt-4 text-xs text-teal-200/50">Loading notes...</p>
+      )}
+
+      {!loading && notes.length === 0 && (
         <p className="relative mt-4 text-xs text-teal-200/40">
           No notes yet. Write one above.
         </p>
@@ -79,7 +106,9 @@ function NotesCard() {
           >
             <p className="whitespace-pre-wrap text-xs text-teal-50">{n.text}</p>
             <div className="mt-1 flex items-center justify-between">
-              <span className="text-[10px] text-teal-200/40">{n.time}</span>
+              <span className="text-[10px] text-teal-200/40">
+                {n.created_at ? n.created_at.slice(0, 16) : ''}
+              </span>
               <button
                 onClick={() => deleteNote(n.id)}
                 className="text-[10px] uppercase tracking-wider text-rose-300/60 hover:text-rose-300"

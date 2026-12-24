@@ -6,46 +6,101 @@ type Task = {
   done: boolean
 }
 
-const STORAGE_KEY = 'nexus-one-tasks'
-
-function loadTasks(): Task[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY)
-    if (saved === null) return []
-    const parsed = JSON.parse(saved)
-    return Array.isArray(parsed) ? parsed : []
-  } catch {
-    return []
-  }
-}
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = `${API_BASE}/api/v1/tasks`
 
 function TasksCard() {
-  const [tasks, setTasks] = useState<Task[]>(loadTasks)
+  const [tasks, setTasks] = useState<Task[]>([])
   const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(true)
+
+  function authHeaders() {
+    const token = sessionStorage.getItem('nexus-one-token')
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    }
+  }
+
+  async function loadTasks() {
+    setLoading(true)
+    try {
+      const res = await fetch(API_URL, { headers: authHeaders() })
+      if (!res.ok) throw new Error('failed')
+      const data = await res.json()
+      setTasks(
+        Array.isArray(data)
+          ? data.map((t: any) => ({
+              id: t.id,
+              text: t.text,
+              done: Boolean(t.done),
+            }))
+          : []
+      )
+    } catch {
+      setTasks([])
+    } finally {
+      setLoading(false)
+    }
+  }
 
   useEffect(() => {
+    loadTasks()
+  }, [])
+
+  async function addTask() {
+    const clean = input.trim()
+    if (clean === '') return
+    setInput('')
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks))
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ text: clean }),
+      })
+      if (res.ok) {
+        const created = await res.json()
+        setTasks((old) => [
+          ...old,
+          { id: created.id, text: created.text, done: Boolean(created.done) },
+        ])
+      }
     } catch {
       // ignore
     }
-  }, [tasks])
-
-  function addTask() {
-    const clean = input.trim()
-    if (clean === '') return
-    setTasks((old) => [...old, { id: Date.now(), text: clean, done: false }])
-    setInput('')
   }
 
-  function toggleTask(id: number) {
+  async function toggleTask(id: number) {
+    const target = tasks.find((t) => t.id === id)
+    if (!target) return
+    const newDone = !target.done
     setTasks((old) =>
-      old.map((t) => (t.id === id ? { ...t, done: !t.done } : t))
+      old.map((t) => (t.id === id ? { ...t, done: newDone } : t))
     )
+    try {
+      await fetch(`${API_URL}/${id}`, {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: JSON.stringify({ done: newDone }),
+      })
+    } catch {
+      // revert on failure
+      setTasks((old) =>
+        old.map((t) => (t.id === id ? { ...t, done: target.done } : t))
+      )
+    }
   }
 
-  function deleteTask(id: number) {
+  async function deleteTask(id: number) {
     setTasks((old) => old.filter((t) => t.id !== id))
+    try {
+      await fetch(`${API_URL}/${id}`, {
+        method: 'DELETE',
+        headers: authHeaders(),
+      })
+    } catch {
+      // ignore
+    }
   }
 
   const doneCount = tasks.filter((t) => t.done).length
@@ -61,37 +116,41 @@ function TasksCard() {
         </span>
       </div>
 
-      <ul className="relative space-y-2">
-        {tasks.map((t) => (
-          <li
-            key={t.id}
-            className="flex items-center gap-3 border border-white/5 bg-white/[0.02] px-3 py-2 transition hover:border-[#00f5d4]/30"
-          >
-            <input
-              type="checkbox"
-              checked={t.done}
-              onChange={() => toggleTask(t.id)}
-              className="h-4 w-4 accent-[#00f5d4]"
-            />
-            <span
-              className={
-                'flex-1 text-xs ' +
-                (t.done ? 'text-teal-200/30 line-through' : 'text-teal-50')
-              }
+      {loading ? (
+        <p className="relative text-xs text-teal-200/50">Loading tasks...</p>
+      ) : (
+        <ul className="relative space-y-2">
+          {tasks.map((t) => (
+            <li
+              key={t.id}
+              className="flex items-center gap-3 border border-white/5 bg-white/[0.02] px-3 py-2 transition hover:border-[#00f5d4]/30"
             >
-              {t.text}
-            </span>
-            <button
-              onClick={() => deleteTask(t.id)}
-              className="text-[10px] uppercase tracking-wider text-rose-300/60 hover:text-rose-300"
-            >
-              Del
-            </button>
-          </li>
-        ))}
-      </ul>
+              <input
+                type="checkbox"
+                checked={t.done}
+                onChange={() => toggleTask(t.id)}
+                className="h-4 w-4 accent-[#00f5d4]"
+              />
+              <span
+                className={
+                  'flex-1 text-xs ' +
+                  (t.done ? 'text-teal-200/30 line-through' : 'text-teal-50')
+                }
+              >
+                {t.text}
+              </span>
+              <button
+                onClick={() => deleteTask(t.id)}
+                className="text-[10px] uppercase tracking-wider text-rose-300/60 hover:text-rose-300"
+              >
+                Del
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
-      {tasks.length === 0 && (
+      {!loading && tasks.length === 0 && (
         <p className="relative text-xs text-teal-200/40">
           No tasks yet. Add one below.
         </p>
