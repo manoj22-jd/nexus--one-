@@ -31,3 +31,12 @@ backend/venv
 backend/__pycache__
 *.pyc
 backend/nexus.db
+# Backend secrets and local state
+.env
+.env.local
+.env.production
+backend/.env
+backend/venv
+backend/__pycache__
+*.pyc
+backend/nexus.db

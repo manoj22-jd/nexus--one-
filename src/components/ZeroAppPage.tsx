@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
-const API_URL = 'http://127.0.0.1:8000/api/v1/ai/chat'
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const API_URL = `${API_BASE}/api/v1/ai/chat`
 
 type Action = {
   id: number
@@ -39,7 +40,6 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
   const recognitionRef = useRef<any>(null)
   const voicesRef = useRef<SpeechSynthesisVoice[]>([])
 
-  // ---- Load voices ----
   useEffect(() => {
     if (!('speechSynthesis' in window)) return
 
@@ -73,7 +73,6 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
     )
   }
 
-  // ---- Clean + split text for speech ----
   function cleanForSpeech(text: string): string {
     return text
       .replace(/```[\s\S]*?```/g, ' ')
@@ -139,7 +138,6 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
     setSpeaking(false)
   }
 
-  // ---- Speech recognition setup (recreate when language changes) ----
   useEffect(() => {
     const SpeechRecognition =
       (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
@@ -277,7 +275,6 @@ function ZeroAppPage({ onBack }: ZeroAppPageProps) {
       <div className="nx-panel">
         <div className="nx-panel-glow" />
 
-        {/* Controls row */}
         <div className="relative mb-4 flex flex-wrap items-center justify-end gap-3">
           <select
             value={langCode}
