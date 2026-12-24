@@ -12,13 +12,16 @@ import QuizCard from './components/QuizCard'
 import SecurityCard from './components/SecurityCard'
 import DataCard from './components/DataCard'
 import ModulePage from './components/ModulePage'
-import SkillversePage from './components/SkillversePage'
 import NexusPage from './components/NexusPage'
+import LifeOsPage from './components/LifeOsPage'
+import WorldBrainPage from './components/WorldBrainPage'
+import SeeAiPage from './components/SeeAiPage'
+import SkillversePage from './components/SkillversePage'
+import ZeroAppPage from './components/ZeroAppPage'
+import HumanConnectPage from './components/HumanConnectPage'
 import ChatPanel from './components/ChatPanel'
 import AuthScreen from './components/AuthScreen'
 import type { User } from './components/AuthScreen'
-import LifeOsPage from './components/LifeOsPage'
-import WorldBrainPage from './components/WorldBrainPage'
 
 const TOKEN_KEY = 'nexus-one-token'
 const ME_URL = 'http://127.0.0.1:8000/api/v1/auth/me'
@@ -126,8 +129,6 @@ function App() {
                   <DataCard />
                 </div>
               </>
-                                      ) : active === 'SKILLVERSE' ? (
-              <SkillversePage onBack={() => setActive('Home')} />
             ) : active === 'NEXUS' ? (
               <NexusPage onBack={() => setActive('Home')} />
             ) : active === 'LIFE OS' ? (
@@ -136,9 +137,15 @@ function App() {
               <WorldBrainPage onBack={() => setActive('Home')} />
             ) : active === 'SEE AI' ? (
               <SeeAiPage onBack={() => setActive('Home')} />
+            ) : active === 'SKILLVERSE' ? (
+              <SkillversePage onBack={() => setActive('Home')} />
+            ) : active === 'ZERO APP' ? (
+              <ZeroAppPage onBack={() => setActive('Home')} />
+            ) : active === 'HUMAN CONNECT' ? (
+              <HumanConnectPage onBack={() => setActive('Home')} />
             ) : (
               <ModulePage label={active} onBack={() => setActive('Home')} />
-            )}         
+            )}
           </main>
 
           <ChatPanel />
