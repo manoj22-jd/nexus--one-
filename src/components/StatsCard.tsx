@@ -52,38 +52,34 @@ function StatsCard() {
 
   useEffect(() => {
     loadStats()
-    const t = setInterval(loadStats, 4000)
+    const t = setInterval(loadStats, 30_000)
     return () => clearInterval(t)
   }, [])
 
   const cards = [
     {
-      icon: '🕒',
+      icon: '✅',
       color: 'from-[#8055FF]/30 to-[#8055FF]/5 border-[#8055FF]/30',
-      value: `${stats.tasksDone}.${stats.tasksTotal}`,
-      label: "Today's Study Time",
-      trend: '+12%',
+      value: `${stats.tasksDone}/${stats.tasksTotal}`,
+      label: 'Tasks Done',
     },
     {
-      icon: '🧠',
+      icon: '📌',
       color: 'from-[#20D9FF]/25 to-[#20D9FF]/5 border-[#20D9FF]/30',
-      value: `${stats.notes}.0`,
-      label: 'Focus Score',
-      trend: '+5%',
+      value: String(stats.tasksTotal - stats.tasksDone),
+      label: 'Tasks Left',
     },
     {
-      icon: '❤️',
+      icon: '📝',
       color: 'from-rose-500/25 to-rose-500/5 border-rose-400/30',
-      value: '8.2/10',
-      label: 'Average Mood',
-      trend: '+8%',
+      value: String(stats.notes),
+      label: 'Notes Saved',
     },
     {
-      icon: '🏆',
+      icon: '📅',
       color: 'from-amber-400/25 to-amber-400/5 border-amber-400/30',
-      value: String(stats.upcomingExams + 12),
-      label: 'Achievements',
-      trend: '+2',
+      value: String(stats.upcomingExams),
+      label: 'Upcoming Exams',
     },
   ]
 
@@ -97,14 +93,9 @@ function StatsCard() {
             c.color
           }
         >
-          <div className="flex items-center justify-between">
-            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-base">
-              {c.icon}
-            </span>
-            <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-              ↑ {c.trend}
-            </span>
-          </div>
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-base">
+            {c.icon}
+          </span>
           <p className="mt-3 font-display text-2xl font-black text-white">
             {c.value}
           </p>
