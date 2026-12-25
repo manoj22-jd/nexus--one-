@@ -1,9 +1,0 @@
-fastapi
-uvicorn
-pydantic
-python-dotenv
-google-genai
-pyjwt
-argon2-cffi
-pypdf
-python-multipart
