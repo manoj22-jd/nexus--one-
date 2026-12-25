@@ -26,7 +26,8 @@ import AuthScreen from './components/AuthScreen'
 import type { User } from './components/AuthScreen'
 
 const TOKEN_KEY = 'nexus-one-token'
-import { ME_URL } from './config'
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const ME_URL = `${API_BASE}/api/v1/auth/me`
 
 function readToken(): string | null {
   try {
@@ -92,7 +93,7 @@ function App() {
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#05030c] text-teal-200">
+      <div className="flex min-h-screen items-center justify-center bg-[#060504] text-[#d4af37]">
         Checking your sign-in...
       </div>
     )
@@ -103,7 +104,7 @@ function App() {
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#05030c] text-white">
+    <div className="flex h-screen overflow-hidden bg-[#060504] text-[#f5efe2]">
       <Sidebar active={active} onSelect={setActive} />
 
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
@@ -141,7 +142,7 @@ function App() {
                 </div>
               </>
             ) : active === 'NEXUS' ? (
-              <NexusPage onBack={() => setActive('Home')} />
+              <NexusPage onBack={() => setActive('Home')} onNavigate={setActive} />
             ) : active === 'LIFE OS' ? (
               <LifeOsPage onBack={() => setActive('Home')} />
             ) : active === 'WORLD BRAIN' ? (

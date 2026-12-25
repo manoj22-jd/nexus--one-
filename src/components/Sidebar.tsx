@@ -18,38 +18,34 @@ type SidebarProps = {
 
 function Sidebar({ active, onSelect }: SidebarProps) {
   return (
-    <aside className="relative flex w-64 shrink-0 flex-col border-r border-[#00f5d4]/20 bg-[#04020b]/90 p-4 backdrop-blur-xl">
-      {/* Top telemetry strip */}
-      <div className="mb-4 flex items-center justify-between border-b border-[#00f5d4]/15 pb-3">
-        <span className="text-[9px] tracking-[0.25em] text-[#00f5d4]/60">
-          SYS // NEXUS-01
+    <aside className="relative flex w-64 shrink-0 flex-col border-r border-[#d4af37]/20 bg-[#070604] p-4">
+      <div className="mb-4 flex items-center justify-between border-b border-[#d4af37]/15 pb-3">
+        <span className="text-[9px] tracking-[0.26em] text-[#d4af37]/60">
+          EXECUTIVE // NEXUS-01
         </span>
-        <span className="flex items-center gap-1.5 text-[9px] tracking-widest text-emerald-400">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#00f5d4]" />
+        <span className="flex items-center gap-1.5 text-[9px] tracking-widest text-[#d4af37]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#d4af37] animate-pulse" />
           LIVE
         </span>
       </div>
 
-      {/* Brand block */}
       <div className="mb-6 flex items-center gap-3 px-1">
-        <div className="relative flex h-12 w-12 items-center justify-center">
-          <span className="absolute inset-0 rounded-full border border-dashed border-[#00f5d4]/40 animate-[orbitSlow_14s_linear_infinite]" />
-          <span className="absolute inset-1.5 rounded-full border border-[#ffb703]/30" />
-          <span className="relative flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#00f5d4] to-[#ffb703] text-xs font-black text-[#05030c] animate-[pulseCore_4s_ease-in-out_infinite]">
+        <div className="relative flex h-11 w-11 items-center justify-center">
+          <span className="absolute inset-0 rounded-full border border-dashed border-[#d4af37]/40 animate-[orbitSlow_16s_linear_infinite]" />
+          <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#f5e6c8] via-[#d4af37] to-[#8a6505] font-display text-sm font-black text-[#070604] animate-[pulseGold_4s_ease-in-out_infinite]">
             N
           </span>
         </div>
         <div>
-          <h1 className="text-base font-black tracking-[0.12em] text-white">
-            NEXUS<span className="text-[#00f5d4]">ONE</span>
+          <h1 className="font-display text-lg font-bold tracking-wider text-[#f5e6c8]">
+            NEXUS <span className="text-[#d4af37]">ONE</span>
           </h1>
-          <p className="text-[9px] tracking-[0.22em] text-[#00f5d4]/50">
-            NEURAL ECOSYSTEM
+          <p className="text-[9px] tracking-[0.22em] text-[#d4af37]/55">
+            PRIVATE ECOSYSTEM
           </p>
         </div>
       </div>
 
-      {/* Nav nodes */}
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
         {menu.map((item) => {
           const isActive = active === item.label
@@ -60,35 +56,34 @@ function Sidebar({ active, onSelect }: SidebarProps) {
               className={
                 'group relative flex items-center gap-3 px-3 py-2.5 text-left text-xs transition-all ' +
                 (isActive
-                  ? 'border-l-2 border-[#00f5d4] bg-gradient-to-r from-[#00f5d4]/15 to-transparent text-white'
-                  : 'border-l-2 border-transparent text-teal-100/50 hover:bg-[#00f5d4]/5 hover:text-white')
+                  ? 'border-l-2 border-[#d4af37] bg-gradient-to-r from-[#d4af37]/18 to-transparent text-[#fff3c4]'
+                  : 'border-l-2 border-transparent text-[#e6dcc5]/45 hover:bg-[#d4af37]/5 hover:text-[#f5e6c8]')
               }
             >
-              <span className="text-[10px] tracking-widest text-[#00f5d4]/50 group-hover:text-[#00f5d4]">
+              <span className="text-[10px] tracking-widest text-[#d4af37]/50 group-hover:text-[#d4af37]">
                 {item.id}
               </span>
-              <span className={isActive ? 'text-[#ffb703]' : 'text-[#00f5d4]/70'}>
+              <span className={isActive ? 'text-[#d4af37]' : 'text-[#d4af37]/60'}>
                 {item.icon}
               </span>
-              <span className="font-semibold tracking-[0.08em] uppercase">
+              <span className="font-semibold tracking-[0.1em] uppercase">
                 {item.label}
               </span>
               {isActive && (
-                <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#ffb703] shadow-[0_0_8px_#ffb703]" />
+                <span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#d4af37] shadow-[0_0_8px_#d4af37]" />
               )}
             </button>
           )
         })}
       </nav>
 
-      {/* Footer telemetry */}
-      <div className="mt-4 border-t border-[#00f5d4]/15 pt-3">
-        <div className="flex justify-between text-[9px] tracking-[0.18em] text-[#00f5d4]/45">
-          <span>MODULES 07</span>
+      <div className="mt-4 border-t border-[#d4af37]/15 pt-3">
+        <div className="flex justify-between text-[9px] tracking-[0.18em] text-[#d4af37]/45">
+          <span>7 MODULES</span>
           <span>LOCKED</span>
         </div>
         <div className="mt-2 h-1 w-full overflow-hidden bg-white/5">
-          <div className="h-full w-[85%] bg-gradient-to-r from-[#00f5d4] to-[#ffb703]" />
+          <div className="h-full w-[85%] bg-gradient-to-r from-[#b8860b] via-[#d4af37] to-[#fff3c4]" />
         </div>
       </div>
     </aside>

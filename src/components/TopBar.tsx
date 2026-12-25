@@ -1,3 +1,6 @@
+import { useState } from 'react'
+import ProfileModal from './ProfileModal'
+
 type TopBarProps = {
   search: string
   onSearch: (value: string) => void
@@ -7,60 +10,61 @@ type TopBarProps = {
 }
 
 function TopBar({ search, onSearch, userName, userEmail, onSignOut }: TopBarProps) {
+  const [showProfile, setShowProfile] = useState(false)
   const initial = userName.trim() === '' ? '?' : userName.trim()[0].toUpperCase()
 
   return (
-    <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-white/10 bg-[#0a0418]/80 px-6 py-3 backdrop-blur-2xl">
-      {/* search */}
-      <div className="relative w-full max-w-md">
-        <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-cyan-300/50">
-          ⌕
-        </span>
-        <input
-          value={search}
-          onChange={(e) => onSearch(e.target.value)}
-          placeholder="Search anything... (notes, research, quizzes)"
-          className="w-full rounded-xl border border-white/10 bg-white/[0.04] py-2 pl-9 pr-4 text-sm text-white placeholder-purple-200/30 outline-none transition-all duration-200 focus:border-cyan-400/60 focus:bg-white/[0.07] focus:shadow-[0_0_0_4px_rgba(34,211,238,0.12)]"
-        />
-      </div>
-
-      <div className="ml-auto flex items-center gap-2 text-xs">
-        {/* live status — cyan (cold accent) */}
-        <span className="flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3 py-1.5 text-cyan-300">
-          <span className="relative flex h-2 w-2">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-cyan-400 shadow-[0_0_10px_2px_rgba(34,211,238,0.7)]" />
+    <>
+      <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-[#d4af37]/20 bg-[#070604]/90 px-6 py-3 backdrop-blur-xl">
+        <div className="relative w-full max-w-md">
+          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#d4af37]/60">
+            ⌕
           </span>
-          AI Online
-        </span>
-        {/* gold (warm accent) */}
-        <span className="hidden rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-amber-200 sm:inline">
-          🔒 Private
-        </span>
-        {/* emerald (success accent) */}
-        <span className="hidden rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-emerald-200 lg:inline">
-          🛡️ Secure
-        </span>
-
-        {/* user chip with gradient avatar */}
-        <div className="ml-2 flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-1 pl-1 pr-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 via-fuchsia-500 to-cyan-400 text-sm font-bold text-white shadow-[0_0_18px_rgba(168,85,247,0.7)]">
-            {initial}
-          </div>
-          <div className="hidden leading-tight sm:block">
-            <p className="text-sm font-semibold text-white">{userName}</p>
-            <p className="text-[10px] text-cyan-200/50">{userEmail}</p>
-          </div>
+          <input
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Search anything... (notes, research, quizzes)"
+            className="nx-input pl-9"
+          />
         </div>
 
-        <button
-          onClick={onSignOut}
-          className="ml-1 rounded-xl border border-white/10 px-3 py-2 text-xs text-purple-200/70 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-200"
-        >
-          Sign out
-        </button>
-      </div>
-    </header>
+        <div className="ml-auto flex items-center gap-2 text-xs">
+          <span className="nx-pill">AI Online</span>
+          <span className="nx-pill hidden sm:inline">Private</span>
+          <span className="nx-pill hidden lg:inline">Secure</span>
+
+          <button
+            onClick={() => setShowProfile(true)}
+            className="ml-2 flex items-center gap-2 border border-[#d4af37]/25 bg-white/[0.03] py-1 pl-1 pr-3 transition hover:border-[#d4af37]/60 hover:bg-[#d4af37]/10"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-[#f5e6c8] via-[#d4af37] to-[#8a6505] text-xs font-black text-[#070604]">
+              {initial}
+            </div>
+            <div className="hidden text-left leading-tight sm:block">
+              <p className="text-sm font-semibold text-[#f5e6c8]">{userName}</p>
+              <p className="text-[10px] text-[#d4af37]/60">{userEmail}</p>
+            </div>
+          </button>
+
+          <button
+            onClick={onSignOut}
+            className="ml-1 border border-white/10 px-3 py-2 text-xs text-[#e6dcc5]/70 transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-200"
+          >
+            Sign out
+          </button>
+        </div>
+      </header>
+
+      {showProfile && (
+        <ProfileModal
+          onClose={() => setShowProfile(false)}
+          onSignOut={() => {
+            setShowProfile(false)
+            onSignOut()
+          }}
+        />
+      )}
+    </>
   )
 }
 

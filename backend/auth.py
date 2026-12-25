@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from db import get_connection
 from otp_email import store_otp, verify_otp, send_otp_email
+from otp_sms import sms_configured, send_otp_sms
 
 router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
 
@@ -26,43 +27,57 @@ WINDOW_SECONDS = 300
 fails: dict[str, list[float]] = {}
 
 
-class RegisterRequest(BaseModel):
-    email: str = Field(max_length=200)
-    name: str = Field(min_length=1, max_length=60)
-    password: str = Field(min_length=8, max_length=128)
+def normalize_identifier(identifier: str) -> tuple[str, str]:
+    raw = identifier.strip().lower()
+    if "@" in raw:
+        return "email", raw
+    digits = "".join(ch for ch in raw if ch.isdigit())
+    return "mobile", digits
 
 
 class RegisterOtpRequest(BaseModel):
-    email: str = Field(max_length=200)
+    identifier: str = Field(min_length=3, max_length=200)
     name: str = Field(min_length=1, max_length=60)
     password: str = Field(min_length=8, max_length=128)
     date_of_birth: str = Field(min_length=10, max_length=10)
 
 
 class VerifyOtpRequest(BaseModel):
-    email: str = Field(max_length=200)
+    identifier: str = Field(min_length=3, max_length=200)
     otp: str = Field(min_length=4, max_length=8)
 
 
-class LoginRequest(BaseModel):
-    email: str = Field(max_length=200)
-    password: str = Field(min_length=1, max_length=128)
-
-
 class LoginOtpRequest(BaseModel):
-    email: str = Field(max_length=200)
+    identifier: str = Field(min_length=3, max_length=200)
     password: str = Field(min_length=1, max_length=128)
 
 
 class LoginVerifyOtpRequest(BaseModel):
-    email: str = Field(max_length=200)
+    identifier: str = Field(min_length=3, max_length=200)
     otp: str = Field(min_length=4, max_length=8)
+
+
+class ForgotOtpRequest(BaseModel):
+    identifier: str = Field(min_length=3, max_length=200)
+
+
+class ForgotVerifyRequest(BaseModel):
+    identifier: str = Field(min_length=3, max_length=200)
+    otp: str = Field(min_length=4, max_length=8)
+
+
+class ForgotResetRequest(BaseModel):
+    identifier: str = Field(min_length=3, max_length=200)
+    otp: str = Field(min_length=4, max_length=8)
+    new_password: str = Field(min_length=8, max_length=128)
 
 
 class UserOut(BaseModel):
     id: int
-    email: str
+    email: str | None = None
     name: str
+    date_of_birth: str | None = None
+    mobile: str | None = None
 
 
 class LoginResponse(BaseModel):
@@ -108,42 +123,48 @@ def record_fail(key: str) -> None:
     fails.setdefault(key, []).append(time.time())
 
 
-@router.post("/register", response_model=UserOut, status_code=201)
-def register(req: RegisterRequest):
-    email = req.email.strip().lower()
-    name = req.name.strip()
-
-    if not EMAIL_RE.match(email):
-        raise HTTPException(status_code=400, detail="Please enter a valid email")
-    if name == "":
-        raise HTTPException(status_code=400, detail="Please enter your name")
-
-    password_hash = hasher.hash(req.password)
-
+def _lookup_user(identifier: str):
+    kind, value = normalize_identifier(identifier)
     conn = get_connection()
     try:
-        try:
-            cur = conn.execute(
-                "INSERT INTO users (email, name, password_hash) VALUES (?, ?, ?)",
-                (email, name, password_hash),
-            )
-            conn.commit()
-        except sqlite3.IntegrityError:
-            raise HTTPException(
-                status_code=409, detail="An account with this email already exists"
-            )
-        return UserOut(id=cur.lastrowid, email=email, name=name)
+        if kind == "email":
+            return conn.execute(
+                "SELECT id, email, name, password_hash, date_of_birth, mobile FROM users WHERE lower(email) = ?",
+                (value,),
+            ).fetchone()
+        return conn.execute(
+            "SELECT id, email, name, password_hash, date_of_birth, mobile FROM users WHERE mobile IS NOT NULL AND replace(mobile,' ','') = ?",
+            (value,),
+        ).fetchone()
     finally:
         conn.close()
 
 
+def _otp_key(identifier: str) -> str:
+    kind, value = normalize_identifier(identifier)
+    return f"{kind}:{value}"
+
+
+def _send_otp(identifier: str, code: str) -> None:
+    kind, value = normalize_identifier(identifier)
+    if kind == "email":
+        send_otp_email(value, code)
+    else:
+        if not sms_configured():
+            raise RuntimeError("SMS gateway is not configured in .env")
+        number = value if value.startswith("+") else "+" + value
+        send_otp_sms(number, code)
+
+
 @router.post("/register-request-otp")
 def register_request_otp(req: RegisterOtpRequest):
-    email = req.email.strip().lower()
-    name = req.name.strip()
-
-    if not EMAIL_RE.match(email):
+    kind, value = normalize_identifier(req.identifier)
+    if kind == "email" and not EMAIL_RE.match(value):
         raise HTTPException(status_code=400, detail="Please enter a valid email")
+    if kind == "mobile" and len(value) < 7:
+        raise HTTPException(status_code=400, detail="Please enter a valid mobile number")
+
+    name = req.name.strip()
     if name == "":
         raise HTTPException(status_code=400, detail="Please enter your name")
 
@@ -159,135 +180,89 @@ def register_request_otp(req: RegisterOtpRequest):
 
     conn = get_connection()
     try:
-        row = conn.execute(
-            "SELECT id FROM users WHERE email = ?", (email,)
-        ).fetchone()
+        if kind == "email":
+            row = conn.execute(
+                "SELECT id FROM users WHERE lower(email) = ?", (value,)
+            ).fetchone()
+        else:
+            row = conn.execute(
+                "SELECT id FROM users WHERE mobile IS NOT NULL AND replace(mobile,' ','') = ?",
+                (value,),
+            ).fetchone()
     finally:
         conn.close()
     if row is not None:
-        raise HTTPException(
-            status_code=409, detail="An account with this email already exists"
-        )
+        raise HTTPException(status_code=409, detail="An account with these details already exists")
 
-    pending_registrations[email] = {
+    try:
+        key = _otp_key(req.identifier)
+        code = store_otp(key)
+    except RuntimeError as e:
+        raise HTTPException(status_code=429, detail=str(e))
+
+    pending_registrations[key] = {
+        "kind": kind,
+        "value": value,
         "name": name,
         "password_hash": hasher.hash(req.password),
         "date_of_birth": req.date_of_birth,
     }
 
-    code = store_otp(email)
     try:
-        send_otp_email(email, code)
-    except Exception:
-        pending_registrations.pop(email, None)
-        raise HTTPException(
-            status_code=500, detail="Could not send the verification email"
-        )
+        _send_otp(req.identifier, code)
+    except Exception as e:
+        pending_registrations.pop(key, None)
+        raise HTTPException(status_code=500, detail=f"Could not send code: {e}")
 
-    return {
-        "message": "A verification code has been sent to your email.",
-        "email": email,
-    }
+    return {"message": "A verification code has been sent.", "channel": kind}
 
 
 @router.post("/verify-otp", response_model=VerifyOtpResponse)
 def verify_otp_and_register(req: VerifyOtpRequest):
-    email = req.email.strip().lower()
-
-    ok, msg = verify_otp(email, req.otp)
+    key = _otp_key(req.identifier)
+    ok, msg = verify_otp(key, req.otp)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
 
-    pending = pending_registrations.pop(email, None)
+    pending = pending_registrations.pop(key, None)
     if pending is None:
-        raise HTTPException(
-            status_code=400,
-            detail="No pending registration found. Please start over.",
-        )
+        raise HTTPException(status_code=400, detail="No pending registration found")
 
     conn = get_connection()
     try:
-        try:
-            cur = conn.execute(
-                "INSERT INTO users (email, name, password_hash, date_of_birth) VALUES (?, ?, ?, ?)",
-                (
-                    email,
-                    pending["name"],
-                    pending["password_hash"],
-                    pending["date_of_birth"],
-                ),
-            )
-            conn.commit()
-        except sqlite3.IntegrityError:
-            raise HTTPException(
-                status_code=409, detail="An account with this email already exists"
-            )
-
-        user = UserOut(id=cur.lastrowid, email=email, name=pending["name"])
-        token = make_token(user.id)
-        return VerifyOtpResponse(access_token=token, user=user)
-    finally:
-        conn.close()
-
-
-@router.post("/login", response_model=LoginResponse)
-def login(req: LoginRequest, request: Request):
-    email = req.email.strip().lower()
-    host = request.client.host if request.client else "unknown"
-    key = email + "|" + host
-
-    if too_many_fails(key):
-        raise HTTPException(
-            status_code=429,
-            detail="Too many wrong attempts. Please wait 5 minutes and try again.",
+        email = pending["value"] if pending["kind"] == "email" else None
+        mobile = pending["value"] if pending["kind"] == "mobile" else None
+        cur = conn.execute(
+            "INSERT INTO users (email, name, password_hash, date_of_birth, mobile) VALUES (?, ?, ?, ?, ?)",
+            (
+                email,
+                pending["name"],
+                pending["password_hash"],
+                pending["date_of_birth"],
+                mobile,
+            ),
         )
-
-    conn = get_connection()
-    try:
-        row = conn.execute(
-            "SELECT id, email, name, password_hash FROM users WHERE email = ?",
-            (email,),
-        ).fetchone()
+        conn.commit()
+        user = UserOut(
+            id=cur.lastrowid,
+            email=email,
+            name=pending["name"],
+            date_of_birth=pending["date_of_birth"],
+            mobile=mobile,
+        )
+        return VerifyOtpResponse(access_token=make_token(user.id), user=user)
     finally:
         conn.close()
-
-    stored_hash = row["password_hash"] if row is not None else DUMMY_HASH
-    ok = False
-    try:
-        hasher.verify(stored_hash, req.password)
-        ok = row is not None
-    except (VerifyMismatchError, InvalidHashError):
-        ok = False
-
-    if not ok:
-        record_fail(key)
-        raise HTTPException(status_code=401, detail="Wrong email or password")
-
-    fails.pop(key, None)
-    user = UserOut(id=row["id"], email=row["email"], name=row["name"])
-    return LoginResponse(access_token=make_token(user.id), user=user)
 
 
 @router.post("/login-request-otp")
 def login_request_otp(req: LoginOtpRequest, request: Request):
-    email = req.email.strip().lower()
+    row = _lookup_user(req.identifier)
     host = request.client.host if request.client else "unknown"
-    key = email + "|" + host
+    key = req.identifier.strip().lower() + "|" + host
 
     if too_many_fails(key):
-        raise HTTPException(
-            status_code=429,
-            detail="Too many wrong attempts. Please wait 5 minutes and try again.",
-        )
-
-    conn = get_connection()
-    try:
-        row = conn.execute(
-            "SELECT id, email, name, password_hash FROM users WHERE email = ?",
-            (email,),
-        ).fetchone()
-    finally:
-        conn.close()
+        raise HTTPException(status_code=429, detail="Too many wrong attempts. Wait 5 minutes.")
 
     stored_hash = row["password_hash"] if row is not None else DUMMY_HASH
     ok = False
@@ -299,39 +274,42 @@ def login_request_otp(req: LoginOtpRequest, request: Request):
 
     if not ok:
         record_fail(key)
-        raise HTTPException(status_code=401, detail="Wrong email or password")
+        raise HTTPException(status_code=401, detail="Wrong identifier or password")
 
     fails.pop(key, None)
+    otp_key = _otp_key(req.identifier)
+    try:
+        code = store_otp(otp_key)
+    except RuntimeError as e:
+        raise HTTPException(status_code=429, detail=str(e))
 
-    code = store_otp(email)
-    send_otp_email(email, code)
-    return {
-        "otp_required": True,
-        "email": email,
-        "message": "Verification code sent to your email.",
-    }
+    try:
+        _send_otp(req.identifier, code)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not send code: {e}")
+
+    kind, _ = normalize_identifier(req.identifier)
+    return {"otp_required": True, "channel": kind, "message": "Verification code sent."}
 
 
 @router.post("/login-verify-otp", response_model=LoginResponse)
 def login_verify_otp(req: LoginVerifyOtpRequest):
-    email = req.email.strip().lower()
-    ok, msg = verify_otp(email, req.otp)
+    key = _otp_key(req.identifier)
+    ok, msg = verify_otp(key, req.otp)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
 
-    conn = get_connection()
-    try:
-        row = conn.execute(
-            "SELECT id, email, name FROM users WHERE email = ?",
-            (email,),
-        ).fetchone()
-    finally:
-        conn.close()
-
+    row = _lookup_user(req.identifier)
     if row is None:
         raise HTTPException(status_code=401, detail="Account not found")
 
-    user = UserOut(id=row["id"], email=row["email"], name=row["name"])
+    user = UserOut(
+        id=row["id"],
+        email=row["email"],
+        name=row["name"],
+        date_of_birth=row["date_of_birth"],
+        mobile=row["mobile"],
+    )
     return LoginResponse(access_token=make_token(user.id), user=user)
 
 
@@ -345,22 +323,83 @@ def me(authorization: str | None = Header(default=None)):
         data = jwt.decode(token, get_secret(), algorithms=["HS256"])
         user_id = int(data["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
-        raise HTTPException(
-            status_code=401, detail="Sign-in expired. Please sign in again."
-        )
+        raise HTTPException(status_code=401, detail="Sign-in expired. Please sign in again.")
 
     conn = get_connection()
     try:
         row = conn.execute(
-            "SELECT id, email, name FROM users WHERE id = ?", (user_id,)
+            "SELECT id, email, name, date_of_birth, mobile FROM users WHERE id = ?",
+            (user_id,),
         ).fetchone()
     finally:
         conn.close()
 
     if row is None:
         raise HTTPException(status_code=401, detail="Not signed in")
-    return UserOut(id=row["id"], email=row["email"], name=row["name"])
+    return UserOut(
+        id=row["id"],
+        email=row["email"],
+        name=row["name"],
+        date_of_birth=row["date_of_birth"],
+        mobile=row["mobile"],
+    )
 
 
 def require_user(authorization: str | None = Header(default=None)) -> UserOut:
     return me(authorization)
+
+
+# ---------- Forgot password ----------
+
+@router.post("/forgot-request-otp")
+def forgot_request_otp(req: ForgotOtpRequest):
+    row = _lookup_user(req.identifier)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No account found")
+
+    otp_key = _otp_key(req.identifier)
+    try:
+        code = store_otp(otp_key)
+    except RuntimeError as e:
+        raise HTTPException(status_code=429, detail=str(e))
+
+    try:
+        _send_otp(req.identifier, code)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Could not send code: {e}")
+
+    kind, _ = normalize_identifier(req.identifier)
+    return {"ok": True, "channel": kind, "message": "Reset code sent."}
+
+
+@router.post("/forgot-verify-otp")
+def forgot_verify_otp(req: ForgotVerifyRequest):
+    row = _lookup_user(req.identifier)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No account found")
+    ok, msg = verify_otp(_otp_key(req.identifier), req.otp)
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+    return {"ok": True, "message": "Reset code verified."}
+
+
+@router.post("/forgot-reset-password")
+def forgot_reset_password(req: ForgotResetRequest):
+    row = _lookup_user(req.identifier)
+    if row is None:
+        raise HTTPException(status_code=404, detail="No account found")
+    ok, msg = verify_otp(_otp_key(req.identifier), req.otp)
+    if not ok:
+        raise HTTPException(status_code=400, detail=msg)
+
+    new_hash = hasher.hash(req.new_password)
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE users SET password_hash = ? WHERE id = ?",
+            (new_hash, row["id"]),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "message": "Password updated."}

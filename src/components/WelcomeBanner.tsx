@@ -26,42 +26,37 @@ function WelcomeBanner() {
   })
 
   return (
-    <section className="nx-panel flex flex-col items-center justify-between gap-6 md:flex-row">
+    <section className="nx-panel relative flex flex-col items-center justify-between gap-6 overflow-hidden p-8 md:flex-row">
       <div className="nx-panel-glow" />
 
-      {/* Left: text telemetry */}
       <div className="relative z-10">
         <div className="mb-2 flex items-center gap-2">
-          <span className="h-1.5 w-1.5 rounded-full bg-[#00f5d4] shadow-[0_0_10px_#00f5d4]" />
-          <span className="text-[10px] tracking-[0.28em] text-[#00f5d4]/80">
-            ORBITAL COMMAND // ACTIVE
+          <span className="h-1.5 w-1.5 rounded-full bg-[#d4af37] shadow-[0_0_10px_#d4af37]" />
+          <span className="text-[10px] tracking-[0.28em] text-[#d4af37]/85">
+            EXECUTIVE COMMAND // ACTIVE
           </span>
         </div>
-        <h2 className="nx-gradient-text text-3xl font-black tracking-tight sm:text-4xl">
+
+        <h2 className="nx-gradient-text font-display break-words text-3xl font-black tracking-tight sm:text-4xl">
           {getGreeting(now.getHours())}, Manoj
         </h2>
-        <p className="mt-2 max-w-md text-xs leading-relaxed text-teal-100/70">
-          All 7 neural modules are online. Your tasks, research, vision and
-          voice systems are ready.
+
+        <p className="mt-2 max-w-md text-xs leading-relaxed text-[#e6dcc5]/75">
+          A luxury AI ecosystem for tasks, research, vision and voice — crafted
+          for precision and clarity.
         </p>
 
-        <div className="mt-4 flex flex-wrap gap-3 text-[11px] text-teal-200/80">
-          <span className="border border-[#00f5d4]/25 bg-[#00f5d4]/5 px-3 py-1">
-            {dateText}
-          </span>
-          <span className="border border-[#ffb703]/25 bg-[#ffb703]/5 px-3 py-1 text-[#ffb703]">
-            {timeText}
-          </span>
+        <div className="mt-4 flex flex-wrap gap-3 text-[11px]">
+          <span className="nx-pill">{dateText}</span>
+          <span className="nx-pill">{timeText}</span>
         </div>
       </div>
 
-      {/* Right: Signature Neural Orb */}
       <div className="relative z-10 flex h-36 w-36 shrink-0 items-center justify-center">
-        <span className="absolute inset-0 rounded-full border border-dashed border-[#00f5d4]/40 animate-[orbitSlow_18s_linear_infinite]" />
-        <span className="absolute inset-3 rounded-full border border-[#00f5d4]/20" />
-        <span className="absolute inset-6 rounded-full border border-dashed border-[#ffb703]/40 animate-[orbitSlow_10s_linear_infinite_reverse]" />
-        <span className="absolute inset-10 rounded-full border border-[#ffb703]/20" />
-        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#00f5d4] to-[#ffb703] text-base font-black text-[#05030c] animate-[pulseCore_3s_ease-in-out_infinite]">
+        <span className="absolute inset-0 rounded-full border border-dashed border-[#d4af37]/40 animate-[orbitSlow_18s_linear_infinite]" />
+        <span className="absolute inset-3 rounded-full border border-[#d4af37]/20" />
+        <span className="absolute inset-6 rounded-full border border-dashed border-[#f5e6c8]/35 animate-[orbitSlow_10s_linear_infinite_reverse]" />
+        <span className="relative flex h-12 w-12 items-center justify-center rounded-full bg-gradient-to-br from-[#f5e6c8] via-[#d4af37] to-[#8a6505] font-display text-base font-black text-[#070604] animate-[pulseGold_3s_ease-in-out_infinite]">
           AI
         </span>
       </div>

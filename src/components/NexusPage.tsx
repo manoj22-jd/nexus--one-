@@ -1,32 +1,41 @@
 import { useState } from 'react'
 
+const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+
 type Message = {
   from: 'user' | 'ai'
   text: string
 }
 
-import { CHAT_URL as API_URL } from '../config'
-
-const starters = [
-  'Break this problem into steps:',
-  'Explain this topic simply:',
-  'Make a quick plan for:',
-  'What should I focus on first for:',
-]
-
 type NexusPageProps = {
   onBack: () => void
+  onNavigate: (label: string) => void
 }
 
-function NexusPage({ onBack }: NexusPageProps) {
+const starters = [
+  'Go to ZERO APP',
+  'Add a task: Revise Computer Networks tonight',
+  'Save a note: Exam on 25th Dec',
+  'Research how TCP works',
+]
+
+function NexusPage({ onBack, onNavigate }: NexusPageProps) {
   const [messages, setMessages] = useState<Message[]>([
     {
       from: 'ai',
-      text: 'Welcome to NEXUS. Ask me anything, and I will break it into clear steps.',
+      text: 'Welcome to NEXUS. You can chat, ask me to navigate, add tasks, save notes, or research topics.',
     },
   ])
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
+
+  function authHeaders() {
+    const token = sessionStorage.getItem('nexus-one-token')
+    return {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: 'Bearer ' + token } : {}),
+    }
+  }
 
   async function send(text: string) {
     const clean = text.trim()
@@ -37,96 +46,136 @@ function NexusPage({ onBack }: NexusPageProps) {
     setWaiting(true)
 
     try {
-      const token = sessionStorage.getItem('nexus-one-token')
-
-      const response = await fetch(API_URL, {
+      const agentRes = await fetch(`${API_BASE}/api/v1/agent/action`, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { Authorization: 'Bearer ' + token } : {}),
-        },
-        body: JSON.stringify({ message: clean }),
+        headers: authHeaders(),
+        body: JSON.stringify({ prompt: clean }),
       })
 
-      if (!response.ok) {
-        throw new Error('Backend returned ' + response.status)
+      if (agentRes.ok) {
+        const data = await agentRes.json()
+
+        if (data.action === 'navigate' && data.target) {
+          setMessages((old) => [
+            ...old,
+            { from: 'ai', text: `Opening ${data.target}...` },
+          ])
+          setTimeout(() => onNavigate(data.target), 500)
+          return
+        }
+
+        if (data.action === 'add_task' && data.payload?.text) {
+          await fetch(`${API_BASE}/api/v1/tasks`, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ text: data.payload.text }),
+          })
+          setMessages((old) => [
+            ...old,
+            { from: 'ai', text: `Task added: "${data.payload.text}"` },
+          ])
+          return
+        }
+
+        if (data.action === 'add_note' && data.payload?.text) {
+          await fetch(`${API_BASE}/api/v1/notes`, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({ text: data.payload.text }),
+          })
+          setMessages((old) => [
+            ...old,
+            { from: 'ai', text: `Note saved: "${data.payload.text}"` },
+          ])
+          return
+        }
+
+        if (data.action === 'add_exam' && data.payload?.subject) {
+          await fetch(`${API_BASE}/api/v1/exams`, {
+            method: 'POST',
+            headers: authHeaders(),
+            body: JSON.stringify({
+              subject: data.payload.subject,
+              exam_date: data.payload.exam_date || '2026-12-31',
+            }),
+          })
+          setMessages((old) => [
+            ...old,
+            { from: 'ai', text: `Exam added: ${data.payload.subject}` },
+          ])
+          return
+        }
+
+        if (data.reply) {
+          setMessages((old) => [...old, { from: 'ai', text: data.reply }])
+          return
+        }
       }
 
-      const data = await response.json()
-      setMessages((old) => [...old, { from: 'ai', text: data.reply }])
+      const chatRes = await fetch(`${API_BASE}/api/v1/ai/chat`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ message: clean }),
+      })
+      const chatData = await chatRes.json()
+      setMessages((old) => [
+        ...old,
+        { from: 'ai', text: chatData.reply || 'No reply.' },
+      ])
     } catch {
       setMessages((old) => [
         ...old,
-        {
-          from: 'ai',
-          text: 'I could not reach the AI backend. Check that it is running on port 8000.',
-        },
+        { from: 'ai', text: 'Backend unreachable. Make sure uvicorn is running on port 8000.' },
       ])
     } finally {
       setWaiting(false)
     }
   }
 
-  function clearChat() {
-    setMessages([
-      {
-        from: 'ai',
-        text: 'Fresh start. What would you like to solve?',
-      },
-    ])
-  }
-
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs tracking-[0.25em] text-cyan-300/70">
-            MODULE 1 OF 7
-          </p>
-          <h2 className="nx-gradient-text mt-1 text-3xl font-black">
-            NEXUS
-          </h2>
-          <p className="mt-1 text-sm text-purple-200/70">
-            Universal problem solver. Ask, plan and solve.
+          <p className="text-xs tracking-[0.25em] text-[#00f5d4]/70">MODULE 1 OF 7</p>
+          <h2 className="nx-gradient-text mt-1 text-3xl font-black">NEXUS</h2>
+          <p className="mt-1 text-sm text-teal-200/70">
+            Universal AI command center. Ask, control, navigate, solve.
           </p>
         </div>
-
-        <button onClick={onBack} className="nx-btn">
-          ← Back to Home
-        </button>
+        <button onClick={onBack} className="nx-btn">← BACK TO HOME</button>
       </div>
 
       <div className="nx-panel">
         <div className="nx-panel-glow" />
-
         <div className="relative mb-4 flex items-center justify-between">
           <h3 className="nx-label">NEXUS Solver</h3>
           <button
-            onClick={clearChat}
-            className="rounded-xl border border-white/10 px-3 py-1.5 text-xs text-purple-200/70 transition hover:bg-white/10 hover:text-white"
+            onClick={() =>
+              setMessages([{ from: 'ai', text: 'Fresh start. What would you like to do?' }])
+            }
+            className="border border-white/10 px-3 py-1.5 text-xs text-teal-200/70 hover:bg-white/10"
           >
-            Clear chat
+            Clear
           </button>
         </div>
 
-        <div className="relative h-[420px] space-y-3 overflow-y-auto rounded-2xl border border-white/10 bg-black/20 p-4">
+        <div className="relative h-[420px] space-y-3 overflow-y-auto border border-white/10 bg-black/20 p-4">
           {messages.map((m, i) => (
             <div
               key={i}
               className={
-                'max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-sm ' +
+                'max-w-[85%] whitespace-pre-wrap px-4 py-2.5 text-sm ' +
                 (m.from === 'user'
-                  ? 'ml-auto bg-gradient-to-r from-violet-600 to-fuchsia-600 text-white shadow-[0_4px_16px_rgba(168,85,247,0.4)]'
-                  : 'border border-white/10 bg-white/[0.06] text-purple-50')
+                  ? 'ml-auto border border-[#00f5d4]/40 bg-[#00f5d4]/15 text-white'
+                  : 'border border-white/10 bg-white/[0.04] text-teal-50')
               }
             >
               {m.text}
             </div>
           ))}
-
           {waiting && (
-            <div className="max-w-[85%] rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 text-sm text-cyan-200/70">
-              Thinking...
+            <div className="max-w-[85%] border border-[#00f5d4]/20 bg-[#00f5d4]/5 px-4 py-2.5 text-sm text-[#00f5d4]/80">
+              Processing command...
             </div>
           )}
         </div>
@@ -135,9 +184,9 @@ function NexusPage({ onBack }: NexusPageProps) {
           {starters.map((s) => (
             <button
               key={s}
-              onClick={() => setInput(s + ' ')}
+              onClick={() => send(s)}
               disabled={waiting}
-              className="rounded-full border border-violet-400/30 bg-white/5 px-3 py-1 text-xs text-violet-100 transition hover:bg-violet-600/40 disabled:opacity-40"
+              className="border border-[#00f5d4]/30 bg-white/5 px-3 py-1 text-xs text-teal-100 hover:bg-[#00f5d4]/15"
             >
               {s}
             </button>
@@ -154,16 +203,12 @@ function NexusPage({ onBack }: NexusPageProps) {
                 send(input)
               }
             }}
-            placeholder="Ask NEXUS anything... (Enter to send, Shift+Enter for new line)"
+            placeholder="Tell NEXUS what to do... (e.g. 'Go to SKILLVERSE' or 'Add task: Study DBMS')"
             rows={2}
             className="nx-input min-w-0 flex-1 resize-none"
           />
-          <button
-            onClick={() => send(input)}
-            disabled={waiting}
-            className="nx-btn self-end"
-          >
-            {waiting ? '...' : 'Send'}
+          <button onClick={() => send(input)} disabled={waiting} className="nx-btn self-end">
+            Send
           </button>
         </div>
       </div>
