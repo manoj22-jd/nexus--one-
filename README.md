@@ -53,11 +53,6 @@ An intelligent traffic sign recognition project using computer vision.
 
 An AI-powered smart farming platform concept.
 
-- Crop disease detection
-- Weather and market information
-- Farmer assistance
-- Smart agriculture features
-
 ---
 
 🎯 Current Interests
