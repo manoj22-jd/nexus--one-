@@ -7,3 +7,4 @@ pyjwt
 argon2-cffi
 pypdf
 python-multipart
+psycopg[binary]

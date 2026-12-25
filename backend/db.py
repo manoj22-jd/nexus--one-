@@ -1,10 +1,133 @@
+import os
 import sqlite3
+from datetime import date
 from pathlib import Path
 
+from dotenv import load_dotenv
+
+load_dotenv(Path(__file__).parent / ".env")
+
 DB_PATH = Path(__file__).parent / "nexus.db"
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
+
+if DATABASE_URL:
+    import psycopg
+
+NOW_TEXT = "DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')"
 
 
-def get_connection() -> sqlite3.Connection:
+class Row(tuple):
+    """A row that can be read by position or by column name."""
+
+    def __new__(cls, names, values):
+        row = super().__new__(cls, values)
+        row._names = names
+        return row
+
+    def __getitem__(self, key):
+        if isinstance(key, str):
+            if key.lower() not in self._names:
+                raise IndexError(f"No column named {key}")
+            key = self._names.index(key.lower())
+        return super().__getitem__(key)
+
+    def keys(self):
+        return list(self._names)
+
+
+def _row_factory(cursor):
+    names = [c.name.lower() for c in cursor.description or []]
+    return lambda values: Row(names, values)
+
+
+def _clean(value):
+    if isinstance(value, bool):
+        return int(value)
+    if isinstance(value, date):
+        return str(value)
+    return value
+
+
+class _Cursor:
+    def __init__(self, conn):
+        self._cur = conn.cursor(row_factory=_row_factory)
+        self.lastrowid = None
+
+    def execute(self, sql, params=()):
+        upper = sql.strip().upper()
+        if upper.startswith("PRAGMA"):
+            sql, params = "SELECT 0 AS seq, 'main' AS name, '' AS file", ()
+        sql = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+        sql = sql.replace("DEFAULT CURRENT_TIMESTAMP", NOW_TEXT)
+        values = None
+        if params:
+            sql = sql.replace("%", "%%").replace("?", "%s")
+            values = tuple(_clean(v) for v in params)
+        add_id = upper.startswith("INSERT") and "RETURNING" not in upper
+        if add_id:
+            sql = sql.rstrip().rstrip(";") + " RETURNING *"
+        try:
+            self._cur.execute(sql, values)
+            if add_id:
+                row = self._cur.fetchone()
+                if row is not None and "id" in row.keys():
+                    self.lastrowid = row["id"]
+        except psycopg.IntegrityError as error:
+            raise sqlite3.IntegrityError(str(error)) from error
+        except psycopg.Error as error:
+            raise sqlite3.OperationalError(str(error)) from error
+        return self
+
+    def executemany(self, sql, rows):
+        for params in rows:
+            self.execute(sql, params)
+        return self
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+    def __iter__(self):
+        return iter(self._cur)
+
+    @property
+    def rowcount(self):
+        return self._cur.rowcount
+
+
+class _Connection:
+    def __init__(self):
+        self._conn = psycopg.connect(
+            DATABASE_URL, autocommit=True, prepare_threshold=None
+        )
+
+    def cursor(self):
+        return _Cursor(self._conn)
+
+    def execute(self, sql, params=()):
+        return self.cursor().execute(sql, params)
+
+    def executemany(self, sql, rows):
+        return self.cursor().executemany(sql, rows)
+
+    def commit(self):
+        pass  # every statement is saved immediately
+
+    def close(self):
+        self._conn.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+def get_connection():
+    if DATABASE_URL:
+        return _Connection()
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -34,65 +157,26 @@ def init_db() -> None:
             except sqlite3.OperationalError:
                 pass
 
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS tasks (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                text TEXT NOT NULL,
-                done INTEGER NOT NULL DEFAULT 0,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+        tables = {
+            "tasks": "text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0",
+            "notes": "text TEXT NOT NULL",
+            "exams": "subject TEXT NOT NULL, exam_date TEXT NOT NULL",
+            "chat_messages": "role TEXT NOT NULL, content TEXT NOT NULL",
+            "documents": "name TEXT NOT NULL, text TEXT NOT NULL",
+        }
+        for table, columns in tables.items():
+            conn.execute(
+                f"""
+                CREATE TABLE IF NOT EXISTS {table} (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id INTEGER NOT NULL,
+                    {columns},
+                    created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                    FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+                )
+                """
             )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS notes (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                text TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-            )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS exams (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                subject TEXT NOT NULL,
-                exam_date TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-            )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS chat_messages (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                role TEXT NOT NULL,
-                content TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-            )
-            """
-        )
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS documents (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                user_id INTEGER NOT NULL,
-                name TEXT NOT NULL,
-                text TEXT NOT NULL,
-                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-            )
-            """
-        )
+
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS audit_log (
