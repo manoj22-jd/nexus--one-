@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { authHeaders, jsonAuthHeaders } from '../utils/api'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -6,11 +7,6 @@ type Doc = {
   id: number
   name: string
   preview: string
-}
-
-function authHeaders() {
-  const token = sessionStorage.getItem('nexus-one-token')
-  return token ? { Authorization: 'Bearer ' + token } : {}
 }
 
 function DocumentPanel() {
@@ -31,7 +27,9 @@ function DocumentPanel() {
 
   async function load() {
     try {
-      const r = await fetch(`${API_BASE}/api/v1/documents`, { headers: authHeaders() })
+      const r = await fetch(`${API_BASE}/api/v1/documents`, {
+        headers: authHeaders(),
+      })
       if (r.ok) setDocs(await r.json())
     } catch {
       // ignore
@@ -76,7 +74,7 @@ function DocumentPanel() {
     try {
       const r = await fetch(`${API_BASE}/api/v1/documents/ask`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        headers: jsonAuthHeaders(),
         body: JSON.stringify({ doc_id: selected, question: question.trim() }),
       })
       const data = await r.json().catch(() => null)
@@ -100,7 +98,7 @@ function DocumentPanel() {
     try {
       const r = await fetch(`${API_BASE}/api/v1/documents/study-plan-from-doc`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        headers: jsonAuthHeaders(),
         body: JSON.stringify({
           doc_id: selected,
           exam_date: examDate,
@@ -133,10 +131,16 @@ function DocumentPanel() {
           onChange={(e) => upload(e.target.files?.[0] || null)}
           className="hidden"
         />
-        <button onClick={() => fileRef.current?.click()} disabled={uploading} className="nx-btn">
+        <button
+          onClick={() => fileRef.current?.click()}
+          disabled={uploading}
+          className="nx-btn"
+        >
           {uploading ? 'Uploading…' : 'Upload PDF or TXT'}
         </button>
-        <span className="text-[11px] text-[#e6dcc5]/50">Max 15 MB · first 50 pages</span>
+        <span className="text-[11px] text-[#e6dcc5]/50">
+          Max 15 MB · first 50 pages
+        </span>
       </div>
 
       {error !== '' && (
@@ -158,14 +162,15 @@ function DocumentPanel() {
             onClick={() => setSelected(d.id)}
           >
             <p className="font-semibold">{d.name}</p>
-            <p className="mt-0.5 line-clamp-1 text-[10px] text-[#e6dcc5]/50">{d.preview}</p>
+            <p className="mt-0.5 line-clamp-1 text-[10px] text-[#e6dcc5]/50">
+              {d.preview}
+            </p>
           </li>
         ))}
       </ul>
 
       {selected !== null && (
         <div className="relative mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-          {/* Ask document */}
           <div className="space-y-2">
             <p className="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]/70">
               ASK A QUESTION
@@ -187,7 +192,6 @@ function DocumentPanel() {
             )}
           </div>
 
-          {/* Study plan from document */}
           <div className="space-y-2">
             <p className="text-[10px] font-bold uppercase tracking-widest text-[#d4af37]/70">
               STUDY PLAN FROM DOCUMENT
@@ -204,7 +208,11 @@ function DocumentPanel() {
               onChange={(e) => setExamDate(e.target.value)}
               className="nx-input [color-scheme:dark]"
             />
-            <button onClick={planFromDoc} disabled={planning} className="nx-btn-solid">
+            <button
+              onClick={planFromDoc}
+              disabled={planning}
+              className="nx-btn-solid"
+            >
               {planning ? 'Generating…' : 'Generate plan from document'}
             </button>
             {plan !== '' && (

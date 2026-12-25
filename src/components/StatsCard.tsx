@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { authHeaders } from '../utils/api'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -17,11 +18,6 @@ function StatsCard() {
     notes: 0,
   })
 
-  function authHeaders() {
-    const token = sessionStorage.getItem('nexus-one-token')
-    return token ? { Authorization: 'Bearer ' + token } : {}
-  }
-
   async function loadStats() {
     try {
       const [tasksRes, notesRes, examsRes] = await Promise.all([
@@ -37,7 +33,9 @@ function StatsCard() {
       today.setHours(0, 0, 0, 0)
 
       setStats({
-        tasksDone: Array.isArray(tasks) ? tasks.filter((t: any) => t.done).length : 0,
+        tasksDone: Array.isArray(tasks)
+          ? tasks.filter((t: any) => t.done).length
+          : 0,
         tasksTotal: Array.isArray(tasks) ? tasks.length : 0,
         upcomingExams: Array.isArray(exams)
           ? exams.filter((e: any) => {

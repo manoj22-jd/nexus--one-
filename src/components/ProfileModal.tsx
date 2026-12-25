@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import { authHeaders } from '../utils/api'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
 type Profile = {
   id: number
-  email: string
+  email: string | null
   name: string
   date_of_birth?: string | null
 }
@@ -39,11 +40,6 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  function authHeaders() {
-    const token = sessionStorage.getItem('nexus-one-token')
-    return token ? { Authorization: 'Bearer ' + token } : {}
-  }
-
   useEffect(() => {
     const token = sessionStorage.getItem('nexus-one-token')
     if (!token) {
@@ -56,9 +52,9 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
       fetch(`${API_BASE}/api/v1/auth/me`, { headers: authHeaders() }).then((r) =>
         r.ok ? r.json() : Promise.reject()
       ),
-      fetch(`${API_BASE}/api/v1/security/status`, { headers: authHeaders() }).then((r) =>
-        r.ok ? r.json() : Promise.reject()
-      ),
+      fetch(`${API_BASE}/api/v1/security/status`, {
+        headers: authHeaders(),
+      }).then((r) => (r.ok ? r.json() : Promise.reject())),
       fetch(`${API_BASE}/api/v1/tasks`, { headers: authHeaders() }).then((r) =>
         r.ok ? r.json() : []
       ),
@@ -104,7 +100,9 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
         </div>
 
         {loading && (
-          <p className="relative text-xs text-teal-200/60">Loading your details...</p>
+          <p className="relative text-xs text-teal-200/60">
+            Loading your details...
+          </p>
         )}
 
         {error !== '' && (
@@ -121,7 +119,9 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
               </div>
               <div>
                 <p className="text-lg font-bold text-white">{profile.name}</p>
-                <p className="text-xs text-teal-200/60">{profile.email}</p>
+                <p className="text-xs text-teal-200/60">
+                  {profile.email || 'Mobile account'}
+                </p>
                 <p className="mt-1 text-[10px] tracking-wider text-[#00f5d4]/70">
                   USER ID #{profile.id}
                 </p>
@@ -139,7 +139,9 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
               </div>
 
               <div className="border border-white/10 bg-white/[0.02] p-3">
-                <p className="text-[10px] tracking-widest text-teal-300/60">AGE</p>
+                <p className="text-[10px] tracking-widest text-teal-300/60">
+                  AGE
+                </p>
                 <p className="mt-1 text-sm text-white">
                   {calcAge(profile.date_of_birth)}
                 </p>
@@ -150,7 +152,8 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
                   YOUR DATA
                 </p>
                 <p className="mt-1 text-sm text-white">
-                  {counts.tasks} tasks · {counts.notes} notes · {counts.exams} exams
+                  {counts.tasks} tasks · {counts.notes} notes · {counts.exams}{' '}
+                  exams
                 </p>
               </div>
 
@@ -158,7 +161,9 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
                 <p className="text-[10px] tracking-widest text-teal-300/60">
                   SESSION STORAGE
                 </p>
-                <p className="mt-1 text-sm text-white">JWT in sessionStorage</p>
+                <p className="mt-1 text-sm text-white">
+                  JWT in sessionStorage
+                </p>
               </div>
             </div>
 
@@ -169,13 +174,16 @@ function ProfileModal({ onClose, onSignOut }: ProfileModalProps) {
                 </p>
                 <ul className="space-y-1.5 text-xs text-teal-100/80">
                   <li>
-                    ✓ Per-account separation: {security.per_account_separation ? 'Enabled' : 'Off'}
+                    ✓ Per-account separation:{' '}
+                    {security.per_account_separation ? 'Enabled' : 'Off'}
                   </li>
                   <li>
-                    ✓ Two-step verification: {security.two_step_verification ? 'Enabled' : 'Off'}
+                    ✓ Two-step verification:{' '}
+                    {security.two_step_verification ? 'Enabled' : 'Off'}
                   </li>
                   <li>
-                    ✓ Encryption of saved data: {security.encryption_at_rest ? 'Enabled' : 'Off'}
+                    ✓ Encryption of saved data:{' '}
+                    {security.encryption_at_rest ? 'Enabled' : 'Off'}
                   </li>
                 </ul>
               </div>

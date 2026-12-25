@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import SystemPanel from './SystemPanel'
+import { authHeaders } from '../utils/api'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 const THEME_KEY = 'nexus-one-theme'
@@ -13,11 +15,6 @@ function SettingsPage({ onBack }: SettingsPageProps) {
   const [lang, setLang] = useState('en-IN')
   const [saved, setSaved] = useState('')
   const [counts, setCounts] = useState({ tasks: 0, notes: 0, exams: 0 })
-
-  function authHeaders() {
-    const token = sessionStorage.getItem('nexus-one-token')
-    return token ? { Authorization: 'Bearer ' + token } : {}
-  }
 
   useEffect(() => {
     try {
@@ -89,7 +86,9 @@ function SettingsPage({ onBack }: SettingsPageProps) {
 
         <div className="relative space-y-5">
           <div>
-            <p className="mb-2 text-[10px] tracking-widest text-[#00f5d4]/70">THEME</p>
+            <p className="mb-2 text-[10px] tracking-widest text-[#00f5d4]/70">
+              THEME
+            </p>
             <div className="flex gap-2">
               {[
                 { value: 'observatory', label: '◈ Observatory' },
@@ -112,7 +111,9 @@ function SettingsPage({ onBack }: SettingsPageProps) {
           </div>
 
           <div>
-            <p className="mb-2 text-[10px] tracking-widest text-[#00f5d4]/70">LANGUAGE</p>
+            <p className="mb-2 text-[10px] tracking-widest text-[#00f5d4]/70">
+              LANGUAGE
+            </p>
             <select
               value={lang}
               onChange={(e) => setLang(e.target.value)}
@@ -156,7 +157,9 @@ function SettingsPage({ onBack }: SettingsPageProps) {
           </li>
           <li className="flex items-center justify-between border border-white/5 bg-white/[0.02] px-3 py-2">
             <span>Data location</span>
-            <span className="text-[#00f5d4]">SQLite on your backend + sessionStorage for JWT</span>
+            <span className="text-[#00f5d4]">
+              SQLite on your backend + sessionStorage for JWT
+            </span>
           </li>
         </ul>
       </div>
@@ -183,6 +186,8 @@ function SettingsPage({ onBack }: SettingsPageProps) {
           </li>
         </ul>
       </div>
+
+      <SystemPanel />
     </section>
   )
 }

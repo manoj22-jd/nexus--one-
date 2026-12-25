@@ -1,11 +1,7 @@
 import { useEffect, useState } from 'react'
+import { authHeaders, jsonAuthHeaders } from '../utils/api'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
-
-function authHeaders() {
-  const token = sessionStorage.getItem('nexus-one-token')
-  return token ? { Authorization: 'Bearer ' + token } : {}
-}
 
 function SystemPanel() {
   const [diag, setDiag] = useState<any>(null)
@@ -38,7 +34,9 @@ function SystemPanel() {
       })
       if (!r.ok) throw new Error('Backup failed')
       const data = await r.json()
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json',
+      })
       const url = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = url
@@ -62,7 +60,7 @@ function SystemPanel() {
       const parsed = JSON.parse(text)
       const r = await fetch(`${API_BASE}/api/v1/system/restore`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        headers: jsonAuthHeaders(),
         body: JSON.stringify({
           tasks: parsed.tasks || [],
           notes: parsed.notes || [],
@@ -87,41 +85,73 @@ function SystemPanel() {
       {diag && (
         <div className="relative grid grid-cols-2 gap-3 text-xs sm:grid-cols-3">
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">Uptime</p>
-            <p className="mt-1 text-base font-bold text-[#f5e6c8]">{diag.uptime_seconds}s</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              Uptime
+            </p>
+            <p className="mt-1 text-base font-bold text-[#f5e6c8]">
+              {diag.uptime_seconds}s
+            </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">DB Size</p>
-            <p className="mt-1 text-base font-bold text-[#f5e6c8]">{diag.db_size_kb} KB</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              DB Size
+            </p>
+            <p className="mt-1 text-base font-bold text-[#f5e6c8]">
+              {diag.db_size_kb} KB
+            </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">Total Users</p>
-            <p className="mt-1 text-base font-bold text-[#f5e6c8]">{diag.total_users}</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              Total Users
+            </p>
+            <p className="mt-1 text-base font-bold text-[#f5e6c8]">
+              {diag.total_users}
+            </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">Your Tasks</p>
-            <p className="mt-1 text-base font-bold text-[#f5e6c8]">{diag.your_data.tasks}</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              Your Tasks
+            </p>
+            <p className="mt-1 text-base font-bold text-[#f5e6c8]">
+              {diag.your_data.tasks}
+            </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">Your Notes</p>
-            <p className="mt-1 text-base font-bold text-[#f5e6c8]">{diag.your_data.notes}</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              Your Notes
+            </p>
+            <p className="mt-1 text-base font-bold text-[#f5e6c8]">
+              {diag.your_data.notes}
+            </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">Your Docs</p>
-            <p className="mt-1 text-base font-bold text-[#f5e6c8]">{diag.your_data.documents}</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              Your Docs
+            </p>
+            <p className="mt-1 text-base font-bold text-[#f5e6c8]">
+              {diag.your_data.documents}
+            </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">AI Model</p>
-            <p className="mt-1 text-xs font-bold text-[#f5e6c8]">{diag.ai.model}</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              AI Model
+            </p>
+            <p className="mt-1 text-xs font-bold text-[#f5e6c8]">
+              {diag.ai.model}
+            </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">AI Configured</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              AI Configured
+            </p>
             <p className="mt-1 text-xs font-bold text-[#f5e6c8]">
               {diag.ai.configured ? 'Yes' : 'No'}
             </p>
           </div>
           <div className="border border-white/10 bg-white/[0.02] p-3">
-            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">Rate Limit</p>
+            <p className="text-[10px] uppercase tracking-widest text-[#d4af37]/70">
+              Rate Limit
+            </p>
             <p className="mt-1 text-xs font-bold text-[#f5e6c8]">
               {diag.rate_limit.requests}/{diag.rate_limit.window_seconds}s
             </p>
@@ -130,7 +160,11 @@ function SystemPanel() {
       )}
 
       <div className="relative mt-5 flex flex-wrap gap-3">
-        <button onClick={downloadBackup} disabled={busy} className="nx-btn-solid">
+        <button
+          onClick={downloadBackup}
+          disabled={busy}
+          className="nx-btn-solid"
+        >
           Download backup (JSON)
         </button>
         <label className="nx-btn cursor-pointer">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import TasksCard from './TasksCard'
 import NotesCard from './NotesCard'
 import ExamCard from './ExamCard'
+import { authHeaders } from '../utils/api'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
 
@@ -24,11 +25,6 @@ function LifeOsPage({ onBack }: LifeOsPageProps) {
     upcomingExams: 0,
   })
 
-  function authHeaders() {
-    const token = sessionStorage.getItem('nexus-one-token')
-    return token ? { Authorization: 'Bearer ' + token } : {}
-  }
-
   async function load() {
     try {
       const [tasksRes, notesRes, examsRes] = await Promise.all([
@@ -44,7 +40,9 @@ function LifeOsPage({ onBack }: LifeOsPageProps) {
       today.setHours(0, 0, 0, 0)
 
       setOverview({
-        tasksDone: Array.isArray(tasks) ? tasks.filter((t: any) => t.done).length : 0,
+        tasksDone: Array.isArray(tasks)
+          ? tasks.filter((t: any) => t.done).length
+          : 0,
         tasksTotal: Array.isArray(tasks) ? tasks.length : 0,
         notes: Array.isArray(notes) ? notes.length : 0,
         upcomingExams: Array.isArray(exams)
@@ -91,19 +89,27 @@ function LifeOsPage({ onBack }: LifeOsPageProps) {
           <p className="mt-2 text-3xl font-black text-white">
             {overview.tasksDone} / {overview.tasksTotal}
           </p>
-          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">COMPLETED</p>
+          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">
+            COMPLETED
+          </p>
         </div>
         <div className="nx-panel">
           <p className="text-[10px] tracking-widest text-[#00f5d4]/70">NOTES</p>
-          <p className="mt-2 text-3xl font-black text-white">{overview.notes}</p>
-          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">SAVED</p>
+          <p className="mt-2 text-3xl font-black text-white">
+            {overview.notes}
+          </p>
+          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">
+            SAVED
+          </p>
         </div>
         <div className="nx-panel">
           <p className="text-[10px] tracking-widest text-[#00f5d4]/70">EXAMS</p>
           <p className="mt-2 text-3xl font-black text-white">
             {overview.upcomingExams}
           </p>
-          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">UPCOMING</p>
+          <p className="mt-1 text-[10px] tracking-wider text-teal-200/50">
+            UPCOMING
+          </p>
         </div>
       </div>
 

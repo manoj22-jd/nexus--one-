@@ -6,7 +6,7 @@ async function getKey(): Promise<CryptoKey> {
   const data = encoder.encode(raw.padEnd(32, '0').slice(0, 32))
   return crypto.subtle.importKey(
     'raw',
-    data,
+    data as BufferSource,
     { name: 'AES-GCM' },
     false,
     ['encrypt', 'decrypt']
@@ -27,13 +27,13 @@ export async function secureSet(key: string, value: unknown): Promise<void> {
     const iv = crypto.getRandomValues(new Uint8Array(12))
     const cryptoKey = await getKey()
     const encrypted = await crypto.subtle.encrypt(
-      { name: 'AES-GCM', iv },
+      { name: 'AES-GCM', iv: iv as BufferSource },
       cryptoKey,
-      encoder.encode(json)
+      encoder.encode(json) as BufferSource
     )
     localStorage.setItem(
       key,
-      JSON.stringify({ iv: toBase64(iv), data: toBase64(encrypted) })
+      JSON.stringify({ iv: toBase64(iv.buffer as ArrayBuffer), data: toBase64(encrypted) })
     )
   } catch {
     localStorage.setItem(key, JSON.stringify(value))
@@ -52,9 +52,9 @@ export async function secureGet<T>(key: string, fallback: T): Promise<T> {
     const data = fromBase64(parsed.data)
     const cryptoKey = await getKey()
     const decrypted = await crypto.subtle.decrypt(
-      { name: 'AES-GCM', iv },
+      { name: 'AES-GCM', iv: iv as BufferSource },
       cryptoKey,
-      data
+      data as BufferSource
     )
     return JSON.parse(decoder.decode(decrypted)) as T
   } catch {

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { jsonAuthHeaders, authHeaders } from '../utils/api'
 
 type Message = {
   from: 'user' | 'ai'
@@ -23,11 +24,6 @@ function ChatPanel() {
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
 
-  function authHeaders() {
-    const token = sessionStorage.getItem('nexus-one-token')
-    return token ? { Authorization: 'Bearer ' + token } : {}
-  }
-
   async function send(text: string) {
     const clean = text.trim()
     if (clean === '' || waiting) return
@@ -43,7 +39,7 @@ function ChatPanel() {
     try {
       const response = await fetch(STREAM_URL, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...authHeaders() },
+        headers: jsonAuthHeaders(),
         body: JSON.stringify({ message: clean }),
       })
 
