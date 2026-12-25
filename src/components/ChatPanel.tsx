@@ -18,10 +18,7 @@ const quickQuestions = [
 
 function ChatPanel() {
   const [messages, setMessages] = useState<Message[]>([
-    {
-      from: 'ai',
-      text: 'Hi Manoj! I am the NEXUS assistant. I now remember our conversation.',
-    },
+    { from: 'ai', text: 'Hi! I am the Nexus assistant. How can I help today?' },
   ])
   const [input, setInput] = useState('')
   const [waiting, setWaiting] = useState(false)
@@ -100,26 +97,24 @@ function ChatPanel() {
   async function clearMemory() {
     try {
       await fetch(CLEAR_URL, { method: 'POST', headers: authHeaders() })
-      setMessages([{ from: 'ai', text: 'Memory cleared. New conversation started.' }])
+      setMessages([{ from: 'ai', text: 'Memory cleared.' }])
     } catch {
       // ignore
     }
   }
 
   return (
-    <aside className="flex w-80 min-w-[20rem] shrink-0 flex-col border-l border-[#d4af37]/20 bg-[#070604]/90 backdrop-blur-2xl">
-      <div className="flex items-center justify-between border-b border-[#d4af37]/15 p-4">
+    <aside className="flex w-80 min-w-[20rem] shrink-0 flex-col border-l border-[#8055FF]/20 bg-[#0B0E1E]/70 backdrop-blur-xl">
+      <div className="flex items-center justify-between border-b border-[#8055FF]/15 p-4">
         <div>
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#d4af37]">
-            NEXUS Assistant
-          </p>
-          <p className="mt-0.5 text-[10px] tracking-wider text-[#d4af37]/50">
-            STREAMING · MEMORY ON
+          <p className="text-sm font-bold text-white">Nexus Assistant</p>
+          <p className="text-[10px] font-semibold uppercase tracking-wider text-[#9D8CFF]">
+            Streaming · Memory on
           </p>
         </div>
         <button
           onClick={clearMemory}
-          className="rounded-sm border border-white/10 px-2.5 py-1 text-[10px] uppercase tracking-wider text-[#e6dcc5]/60 hover:border-[#d4af37]/40 hover:text-[#f5e6c8]"
+          className="rounded-lg border border-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wider text-white/50 transition hover:bg-white/10 hover:text-white"
         >
           Clear
         </button>
@@ -130,18 +125,17 @@ function ChatPanel() {
           <div
             key={i}
             className={
-              'max-w-[92%] whitespace-pre-wrap rounded-sm px-3 py-2 text-xs leading-relaxed ' +
+              'max-w-[90%] whitespace-pre-wrap rounded-2xl px-3.5 py-2 text-xs leading-relaxed ' +
               (m.from === 'user'
-                ? 'ml-auto border border-[#d4af37]/40 bg-gradient-to-br from-[#d4af37]/25 to-[#b8860b]/10 text-[#fff3c4]'
-                : 'border border-white/10 bg-white/[0.04] text-[#f5efe2]')
+                ? 'ml-auto rounded-br-sm bg-gradient-to-br from-[#8055FF] to-[#A78BFA] text-white'
+                : 'rounded-bl-sm border border-[#8055FF]/20 bg-white/[0.05] text-[#EAF0FF]')
             }
           >
             {m.text || (waiting ? '…' : '')}
           </div>
         ))}
-
         {waiting && (
-          <div className="max-w-[92%] rounded-sm border border-[#d4af37]/20 bg-[#d4af37]/5 px-3 py-2 text-[10px] uppercase tracking-wider text-[#d4af37]/80">
+          <div className="max-w-[90%] rounded-2xl border border-[#8055FF]/20 bg-[#8055FF]/5 px-3 py-2 text-xs text-[#B18CFF]">
             Thinking…
           </div>
         )}
@@ -153,14 +147,14 @@ function ChatPanel() {
             key={q}
             onClick={() => send(q)}
             disabled={waiting}
-            className="rounded-sm border border-[#d4af37]/25 bg-[#d4af37]/5 px-2.5 py-1 text-[10px] text-[#e6c15c] transition hover:bg-[#d4af37]/15 disabled:opacity-40"
+            className="rounded-full border border-[#8055FF]/25 bg-white/[0.03] px-2.5 py-1 text-[10px] font-medium text-[#C4B5FD] transition hover:border-[#9D8CFF]/60 hover:bg-[#8055FF]/15 disabled:opacity-40"
           >
             {q}
           </button>
         ))}
       </div>
 
-      <div className="flex gap-2 border-t border-[#d4af37]/15 p-4">
+      <div className="flex gap-2 border-t border-[#8055FF]/15 p-4">
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}

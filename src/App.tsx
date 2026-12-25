@@ -23,6 +23,8 @@ import SecurityPage from './components/SecurityPage'
 import SettingsPage from './components/SettingsPage'
 import ChatPanel from './components/ChatPanel'
 import AuthScreen from './components/AuthScreen'
+import LandingPage from './components/LandingPage'
+import LiveBackground from './components/LiveBackground'
 import type { User } from './components/AuthScreen'
 
 const TOKEN_KEY = 'nexus-one-token'
@@ -58,6 +60,7 @@ function App() {
   const [checking, setChecking] = useState(readToken() !== null)
   const [active, setActive] = useState('Home')
   const [search, setSearch] = useState('')
+  const [showLanding, setShowLanding] = useState(true)
 
   useEffect(() => {
     const token = readToken()
@@ -82,6 +85,7 @@ function App() {
   function handleSignedIn(signedInUser: User, token: string) {
     saveToken(token)
     setUser(signedInUser)
+    setShowLanding(false)
   }
 
   function handleSignOut() {
@@ -89,30 +93,44 @@ function App() {
     setUser(null)
     setActive('Home')
     setSearch('')
+    setShowLanding(true)
   }
 
   if (checking) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#060504] text-[#d4af37]">
-        Checking your sign-in...
+      <div className="relative flex min-h-screen items-center justify-center bg-transparent text-[#B18CFF]">
+        <LiveBackground />
+        <span className="relative z-10">Checking your sign-in...</span>
       </div>
     )
   }
 
   if (user === null) {
-    return <AuthScreen onSignedIn={handleSignedIn} />
+    return (
+      <div className="relative h-screen overflow-hidden bg-transparent">
+        <LiveBackground />
+        <div className="relative z-10 h-full">
+          {showLanding ? (
+            <LandingPage onStart={() => setShowLanding(false)} />
+          ) : (
+            <AuthScreen onSignedIn={handleSignedIn} />
+          )}
+        </div>
+      </div>
+    )
   }
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#060504] text-[#f5efe2]">
+    <div className="relative flex h-screen overflow-hidden bg-transparent text-[#EAF0FF]">
+      <LiveBackground />
       <Sidebar active={active} onSelect={setActive} />
 
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
         <TopBar
           search={search}
           onSearch={setSearch}
           userName={user.name}
-          userEmail={user.email}
+          userEmail={user.email || ''}
           onSignOut={handleSignOut}
         />
 

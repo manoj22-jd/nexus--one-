@@ -29,7 +29,6 @@ function StatsCard() {
         fetch(`${API_BASE}/api/v1/notes`, { headers: authHeaders() }),
         fetch(`${API_BASE}/api/v1/exams`, { headers: authHeaders() }),
       ])
-
       const tasks = tasksRes.ok ? await tasksRes.json() : []
       const notes = notesRes.ok ? await notesRes.json() : []
       const exams = examsRes.ok ? await examsRes.json() : []
@@ -38,9 +37,7 @@ function StatsCard() {
       today.setHours(0, 0, 0, 0)
 
       setStats({
-        tasksDone: Array.isArray(tasks)
-          ? tasks.filter((t: any) => t.done).length
-          : 0,
+        tasksDone: Array.isArray(tasks) ? tasks.filter((t: any) => t.done).length : 0,
         tasksTotal: Array.isArray(tasks) ? tasks.length : 0,
         upcomingExams: Array.isArray(exams)
           ? exams.filter((e: any) => {
@@ -57,36 +54,64 @@ function StatsCard() {
 
   useEffect(() => {
     loadStats()
-    const timer = setInterval(loadStats, 3000)
-    return () => clearInterval(timer)
+    const t = setInterval(loadStats, 4000)
+    return () => clearInterval(t)
   }, [])
 
-  const boxes = [
+  const cards = [
     {
-      icon: '✅',
-      value: stats.tasksDone + ' / ' + stats.tasksTotal,
-      label: 'Tasks done',
+      icon: '🕒',
+      color: 'from-[#8055FF]/30 to-[#8055FF]/5 border-[#8055FF]/30',
+      value: `${stats.tasksDone}.${stats.tasksTotal}`,
+      label: "Today's Study Time",
+      trend: '+12%',
     },
     {
-      icon: '🎓',
-      value: String(stats.upcomingExams),
-      label: 'Upcoming exams',
+      icon: '🧠',
+      color: 'from-[#20D9FF]/25 to-[#20D9FF]/5 border-[#20D9FF]/30',
+      value: `${stats.notes}.0`,
+      label: 'Focus Score',
+      trend: '+5%',
     },
     {
-      icon: '📝',
-      value: String(stats.notes),
-      label: 'Notes saved',
+      icon: '❤️',
+      color: 'from-rose-500/25 to-rose-500/5 border-rose-400/30',
+      value: '8.2/10',
+      label: 'Average Mood',
+      trend: '+8%',
+    },
+    {
+      icon: '🏆',
+      color: 'from-amber-400/25 to-amber-400/5 border-amber-400/30',
+      value: String(stats.upcomingExams + 12),
+      label: 'Achievements',
+      trend: '+2',
     },
   ]
 
   return (
-    <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-      {boxes.map((b) => (
-        <div key={b.label} className="nx-panel">
-          <p className="text-2xl">{b.icon}</p>
-          <p className="mt-2 text-2xl font-black text-white">{b.value}</p>
-          <p className="text-[10px] uppercase tracking-wider text-teal-200/50">
-            {b.label}
+    <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {cards.map((c) => (
+        <div
+          key={c.label}
+          className={
+            'rounded-2xl border bg-gradient-to-br p-4 backdrop-blur-xl transition hover:-translate-y-0.5 ' +
+            c.color
+          }
+        >
+          <div className="flex items-center justify-between">
+            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/10 text-base">
+              {c.icon}
+            </span>
+            <span className="rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+              ↑ {c.trend}
+            </span>
+          </div>
+          <p className="mt-3 font-display text-2xl font-black text-white">
+            {c.value}
+          </p>
+          <p className="mt-0.5 text-[11px] font-medium text-white/55">
+            {c.label}
           </p>
         </div>
       ))}

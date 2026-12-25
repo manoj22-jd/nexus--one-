@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import DocumentPanel from './DocumentPanel'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
@@ -17,7 +17,101 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
   const [answer, setAnswer] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [voiceOn, setVoiceOn] = useState(true)
+  const [speaking, setSpeaking] = useState(false)
+  const [voiceName, setVoiceName] = useState('')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
+  const voicesRef = useRef<SpeechSynthesisVoice[]>([])
+
+  // ---- Load voices ----
+  useEffect(() => {
+    if (!('speechSynthesis' in window)) return
+    function loadVoices() {
+      const voices = window.speechSynthesis.getVoices()
+      voicesRef.current = voices
+      const v = pickVoice()
+      if (v) setVoiceName(v.name + ' (' + v.lang + ')')
+    }
+    loadVoices()
+    window.speechSynthesis.onvoiceschanged = loadVoices
+  }, [])
+
+  function pickVoice(): SpeechSynthesisVoice | undefined {
+    const voices = voicesRef.current.length
+      ? voicesRef.current
+      : window.speechSynthesis.getVoices()
+    return (
+      voices.find((v) => /natural|neural|google/i.test(v.name) && v.lang.startsWith('en')) ||
+      voices.find((v) => v.lang.startsWith('en')) ||
+      voices[0]
+    )
+  }
+
+  function cleanForSpeech(text: string): string {
+    return text
+      .replace(/```[\s\S]*?```/g, ' ')
+      .replace(/[*_#`>~]/g, '')
+      .replace(/\[(.*?)\]\(.*?\)/g, '$1')
+      .replace(/\s+/g, ' ')
+      .trim()
+  }
+
+  function speak(text: string) {
+    if (!voiceOn) return
+    if (!('speechSynthesis' in window)) return
+
+    window.speechSynthesis.cancel()
+    setSpeaking(true)
+
+    const cleaned = cleanForSpeech(text)
+    if (cleaned === '') {
+      setSpeaking(false)
+      return
+    }
+
+    const sentences = cleaned.split(/(?<=[.!?])\s+/)
+    const chunks: string[] = []
+    let current = ''
+    for (const s of sentences) {
+      if ((current + ' ' + s).trim().length > 180) {
+        if (current) chunks.push(current.trim())
+        current = s
+      } else {
+        current = (current + ' ' + s).trim()
+      }
+    }
+    if (current) chunks.push(current.trim())
+
+    const voice = pickVoice()
+    let i = 0
+
+    function next() {
+      if (i >= chunks.length) {
+        setSpeaking(false)
+        return
+      }
+      const u = new SpeechSynthesisUtterance(chunks[i])
+      u.lang = voice?.lang || 'en-IN'
+      if (voice) u.voice = voice
+      u.rate = 0.95
+      u.onend = () => {
+        i++
+        next()
+      }
+      u.onerror = () => {
+        i++
+        next()
+      }
+      window.speechSynthesis.speak(u)
+    }
+
+    next()
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    setSpeaking(false)
+  }
 
   function handleFile(file: File | null) {
     setError('')
@@ -51,6 +145,7 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
     setFileName('')
     setAnswer('')
     setError('')
+    stopSpeaking()
     if (fileInputRef.current) fileInputRef.current.value = ''
   }
 
@@ -62,6 +157,8 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
     setError('')
     setAnswer('')
     setLoading(true)
+    stopSpeaking()
+
     try {
       const token = sessionStorage.getItem('nexus-one-token')
       const response = await fetch(API_URL, {
@@ -82,12 +179,19 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
         return
       }
       setAnswer(data.answer)
+      speak(data.answer)
     } catch {
       setError('Could not reach the backend. Is it running on port 8000?')
     } finally {
       setLoading(false)
     }
   }
+
+  useEffect(() => {
+    return () => {
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel()
+    }
+  }, [])
 
   return (
     <section className="space-y-6">
@@ -96,14 +200,50 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
           <p className="text-xs tracking-[0.25em] text-[#d4af37]/70">MODULE 4 OF 7</p>
           <h2 className="nx-gradient-text font-display mt-1 text-3xl font-black">SEE AI</h2>
           <p className="mt-1 text-sm text-[#e6dcc5]/70">
-            Understand images, documents and charts with Gemini vision.
+            Understand images, documents and charts — with spoken replies.
           </p>
         </div>
-        <button onClick={onBack} className="nx-btn">← BACK TO HOME</button>
+        <button onClick={onBack} className="nx-btn">
+          ← BACK TO HOME
+        </button>
       </div>
 
       <div className="nx-panel">
         <div className="nx-panel-glow" />
+
+        <div className="relative mb-4 flex flex-wrap items-center justify-end gap-3">
+          <button
+            onClick={() => {
+              setVoiceOn((v) => {
+                if (v) stopSpeaking()
+                return !v
+              })
+            }}
+            className={
+              'border px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider transition ' +
+              (voiceOn
+                ? 'border-[#d4af37]/50 bg-[#d4af37]/15 text-[#fff3c4]'
+                : 'border-white/10 bg-white/5 text-[#e6dcc5]/50')
+            }
+          >
+            {voiceOn ? '🔊 Voice ON' : '🔇 Voice OFF'}
+          </button>
+          {speaking && (
+            <button
+              onClick={stopSpeaking}
+              className="border border-rose-400/40 bg-rose-500/10 px-4 py-1.5 text-[10px] font-bold uppercase tracking-wider text-rose-300 hover:bg-rose-500/20"
+            >
+              ⏹ Stop speaking
+            </button>
+          )}
+        </div>
+
+        {voiceName !== '' && (
+          <p className="relative mb-4 text-[10px] tracking-wider text-[#d4af37]/55">
+            Voice engine: {voiceName}
+          </p>
+        )}
+
         <h3 className="nx-label relative mb-4">Upload an image</h3>
 
         <div className="relative grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -119,15 +259,21 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
             {imagePreview === '' ? (
               <button
                 onClick={() => fileInputRef.current?.click()}
-                className="flex h-64 w-full flex-col items-center justify-center gap-2 border-2 border-dashed border-[#d4af37]/35 bg-white/[0.02] text-[#e6dcc5]/70 transition hover:border-[#d4af37]/70 hover:bg-[#d4af37]/5"
+                className="flex h-64 w-full flex-col items-center justify-center gap-2 border-2 border-dashed border-[#d4af37]/35 bg-white/[0.02] text-[#e6dcc5]/70 hover:border-[#d4af37]/70 hover:bg-[#d4af37]/5"
               >
                 <span className="text-4xl">🖼️</span>
-                <span className="text-sm font-medium text-[#f5e6c8]">Click to choose an image</span>
+                <span className="text-sm font-medium text-[#f5e6c8]">
+                  Click to choose an image
+                </span>
                 <span className="text-xs text-[#d4af37]/50">PNG, JPG, WebP — up to 8 MB</span>
               </button>
             ) : (
               <div className="relative overflow-hidden border border-white/10 bg-black/40">
-                <img src={imagePreview} alt="preview" className="max-h-64 w-full object-contain" />
+                <img
+                  src={imagePreview}
+                  alt="preview"
+                  className="max-h-64 w-full object-contain"
+                />
                 <div className="absolute left-2 top-2 bg-black/70 px-2 py-1 text-xs text-white">
                   {fileName}
                 </div>
@@ -142,14 +288,16 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
 
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="mt-3 w-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-[#e6dcc5] transition hover:bg-white/10"
+              className="mt-3 w-full border border-white/10 bg-white/[0.04] px-4 py-2 text-sm text-[#e6dcc5] hover:bg-white/10"
             >
               {imagePreview === '' ? 'Choose file' : 'Change image'}
             </button>
           </div>
 
           <div className="flex flex-col">
-            <label className="mb-2 text-xs tracking-widest text-[#d4af37]/70">ASK A QUESTION</label>
+            <label className="mb-2 text-xs tracking-widest text-[#d4af37]/70">
+              ASK A QUESTION
+            </label>
             <textarea
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
@@ -202,7 +350,15 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
 
         {answer !== '' && (
           <div className="relative mt-6 border border-white/10 bg-white/[0.03] p-5">
-            <p className="mb-2 text-xs tracking-widest text-[#d4af37]/70">AI ANSWER</p>
+            <div className="mb-2 flex items-center justify-between">
+              <p className="text-xs tracking-widest text-[#d4af37]/70">AI ANSWER</p>
+              <button
+                onClick={() => speak(answer)}
+                className="border border-[#d4af37]/30 bg-white/5 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-[#d4af37] hover:bg-[#d4af37]/15"
+              >
+                🔊 Replay
+              </button>
+            </div>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-[#f5efe2]">
               {answer}
             </p>

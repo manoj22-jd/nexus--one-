@@ -1,6 +1,8 @@
 import { useState } from 'react'
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000'
+const AGENT_URL = `${API_BASE}/api/v1/agent/action`
+const CHAT_URL = `${API_BASE}/api/v1/ai/chat`
 
 type Message = {
   from: 'user' | 'ai'
@@ -46,7 +48,8 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
     setWaiting(true)
 
     try {
-      const agentRes = await fetch(`${API_BASE}/api/v1/agent/action`, {
+      // 1) Agent action (rule-based + AI classifier)
+      const agentRes = await fetch(AGENT_URL, {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ prompt: clean }),
@@ -112,7 +115,8 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
         }
       }
 
-      const chatRes = await fetch(`${API_BASE}/api/v1/ai/chat`, {
+      // 2) Fallback to plain chat
+      const chatRes = await fetch(CHAT_URL, {
         method: 'POST',
         headers: authHeaders(),
         body: JSON.stringify({ message: clean }),
@@ -125,7 +129,10 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
     } catch {
       setMessages((old) => [
         ...old,
-        { from: 'ai', text: 'Backend unreachable. Make sure uvicorn is running on port 8000.' },
+        {
+          from: 'ai',
+          text: 'Backend unreachable. Make sure uvicorn is running on port 8000.',
+        },
       ])
     } finally {
       setWaiting(false)
@@ -136,13 +143,17 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
     <section className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <p className="text-xs tracking-[0.25em] text-[#00f5d4]/70">MODULE 1 OF 7</p>
-          <h2 className="nx-gradient-text mt-1 text-3xl font-black">NEXUS</h2>
-          <p className="mt-1 text-sm text-teal-200/70">
+          <p className="text-xs tracking-[0.25em] text-[#d4af37]/70">MODULE 1 OF 7</p>
+          <h2 className="nx-gradient-text font-display mt-1 text-3xl font-black">
+            NEXUS
+          </h2>
+          <p className="mt-1 text-sm text-[#e6dcc5]/70">
             Universal AI command center. Ask, control, navigate, solve.
           </p>
         </div>
-        <button onClick={onBack} className="nx-btn">← BACK TO HOME</button>
+        <button onClick={onBack} className="nx-btn">
+          ← BACK TO HOME
+        </button>
       </div>
 
       <div className="nx-panel">
@@ -151,9 +162,11 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
           <h3 className="nx-label">NEXUS Solver</h3>
           <button
             onClick={() =>
-              setMessages([{ from: 'ai', text: 'Fresh start. What would you like to do?' }])
+              setMessages([
+                { from: 'ai', text: 'Fresh start. What would you like to do?' },
+              ])
             }
-            className="border border-white/10 px-3 py-1.5 text-xs text-teal-200/70 hover:bg-white/10"
+            className="border border-white/10 px-3 py-1.5 text-xs text-[#e6dcc5]/70 hover:bg-white/10"
           >
             Clear
           </button>
@@ -166,15 +179,15 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
               className={
                 'max-w-[85%] whitespace-pre-wrap px-4 py-2.5 text-sm ' +
                 (m.from === 'user'
-                  ? 'ml-auto border border-[#00f5d4]/40 bg-[#00f5d4]/15 text-white'
-                  : 'border border-white/10 bg-white/[0.04] text-teal-50')
+                  ? 'ml-auto border border-[#d4af37]/40 bg-[#d4af37]/15 text-[#fff3c4]'
+                  : 'border border-white/10 bg-white/[0.04] text-[#f5efe2]')
               }
             >
               {m.text}
             </div>
           ))}
           {waiting && (
-            <div className="max-w-[85%] border border-[#00f5d4]/20 bg-[#00f5d4]/5 px-4 py-2.5 text-sm text-[#00f5d4]/80">
+            <div className="max-w-[85%] border border-[#d4af37]/20 bg-[#d4af37]/5 px-4 py-2.5 text-sm text-[#d4af37]/80">
               Processing command...
             </div>
           )}
@@ -186,7 +199,7 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
               key={s}
               onClick={() => send(s)}
               disabled={waiting}
-              className="border border-[#00f5d4]/30 bg-white/5 px-3 py-1 text-xs text-teal-100 hover:bg-[#00f5d4]/15"
+              className="border border-[#d4af37]/30 bg-white/5 px-3 py-1 text-xs text-[#e6c15c] hover:bg-[#d4af37]/15 disabled:opacity-40"
             >
               {s}
             </button>
@@ -207,7 +220,11 @@ function NexusPage({ onBack, onNavigate }: NexusPageProps) {
             rows={2}
             className="nx-input min-w-0 flex-1 resize-none"
           />
-          <button onClick={() => send(input)} disabled={waiting} className="nx-btn self-end">
+          <button
+            onClick={() => send(input)}
+            disabled={waiting}
+            className="nx-btn-solid self-end"
+          >
             Send
           </button>
         </div>
