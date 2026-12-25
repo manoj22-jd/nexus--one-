@@ -62,7 +62,7 @@ app = FastAPI(title="NEXUS ONE Backend", version="2.1")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
-        "https://nexus-one-liart-nu.vercel.app",
+        "https://nexus-one-ten-theta.vercel.app",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],
