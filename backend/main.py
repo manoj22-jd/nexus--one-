@@ -58,6 +58,7 @@ init_db()
 
 app = FastAPI(title="NEXUS ONE Backend", version="2.1")
 
+# ---------- CORS (must be added BEFORE routers) ----------
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -70,6 +71,7 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
+# ---------- Routers ----------
 app.include_router(auth_router)
 app.include_router(tasks_router)
 app.include_router(notes_router)
@@ -414,14 +416,69 @@ def security_audit(user=Depends(require_user), limit: int = 30):
 @app.post("/api/v1/agent/action", response_model=AgentResponse)
 def agent_action(req: AgentRequest, user=Depends(require_user)):
     check_rate(user.id)
+    text = req.prompt.strip().lower()
+
+    if text.startswith("add a task") or text.startswith("add task") or text.startswith("save a task"):
+        payload_text = req.prompt.strip()
+        for prefix in ("add a task:", "add task:", "save a task:", "add a task", "add task", "save a task"):
+            if payload_text.lower().startswith(prefix):
+                payload_text = payload_text[len(prefix):].strip()
+                break
+        return AgentResponse(
+            action="add_task",
+            target=None,
+            payload={"text": payload_text or "New task"},
+            reply=f'Task added: "{payload_text}"',
+        )
+
+    if text.startswith("save a note") or text.startswith("add a note") or text.startswith("note:"):
+        payload_text = req.prompt.strip()
+        for prefix in ("save a note:", "add a note:", "note:", "save a note", "add a note"):
+            if payload_text.lower().startswith(prefix):
+                payload_text = payload_text[len(prefix):].strip()
+                break
+        return AgentResponse(
+            action="add_note",
+            target=None,
+            payload={"text": payload_text or "New note"},
+            reply=f'Note saved: "{payload_text}"',
+        )
+
+    if text.startswith("add an exam") or text.startswith("add exam"):
+        payload_text = req.prompt.strip()
+        for prefix in ("add an exam:", "add exam:", "add an exam", "add exam"):
+            if payload_text.lower().startswith(prefix):
+                payload_text = payload_text[len(prefix):].strip()
+                break
+        return AgentResponse(
+            action="add_exam",
+            target=None,
+            payload={"subject": payload_text or "Exam", "exam_date": "2026-12-31"},
+            reply=f"Exam added: {payload_text}",
+        )
+
+    if text.startswith("go to ") or text.startswith("open "):
+        target = req.prompt.strip()[5:].strip() if text.startswith("open ") else req.prompt.strip()[6:].strip()
+        aliases = {
+            "home": "Home", "nexus": "NEXUS", "life os": "LIFE OS",
+            "world brain": "WORLD BRAIN", "see ai": "SEE AI",
+            "skillverse": "SKILLVERSE", "zero app": "ZERO APP",
+            "human connect": "HUMAN CONNECT", "security": "Security", "settings": "Settings",
+        }
+        t = aliases.get(target.lower(), target)
+        return AgentResponse(
+            action="navigate", target=t, payload=None, reply=f"Opening {t}...",
+        )
+
     prompt = (
-        "Classify the user's command into one of these actions:\n"
-        "- navigate (target: Home, NEXUS, LIFE OS, WORLD BRAIN, SEE AI, SKILLVERSE, ZERO APP, HUMAN CONNECT, Security, Settings)\n"
-        "- add_task (payload: {text: ...})\n"
-        "- add_note (payload: {text: ...})\n"
-        "- add_exam (payload: {subject: ..., exam_date: YYYY-MM-DD})\n"
-        "- chat (default: let assistant reply normally)\n"
-        "Return ONLY valid JSON with keys: action, target, payload, reply.\n"
+        "You are a command classifier. Return ONLY valid JSON, nothing else. "
+        "Allowed actions: navigate, add_task, add_note, add_exam, chat.\n"
+        "Schema: {\"action\": string, \"target\": string|null, \"payload\": object|null, \"reply\": string}\n"
+        "- navigate: target must be one of Home, NEXUS, LIFE OS, WORLD BRAIN, SEE AI, SKILLVERSE, ZERO APP, HUMAN CONNECT, Security, Settings\n"
+        "- add_task: payload {\"text\": \"...\"}\n"
+        "- add_note: payload {\"text\": \"...\"}\n"
+        "- add_exam: payload {\"subject\": \"...\", \"exam_date\": \"YYYY-MM-DD\"}\n"
+        "- chat: anything else\n"
         f"User command: {req.prompt.strip()}"
     )
     raw = ask_gemini(prompt, schema=AgentResponse)
@@ -436,21 +493,25 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
         )
 
 
-# ---------- Synchronous SMTP test ----------
-
 @app.get("/api/v1/debug/smtp-test")
 def smtp_test(to: str):
     import smtplib
+    import ssl
     from email.mime.text import MIMEText
 
     host = os.getenv("SMTP_HOST", "smtp.gmail.com")
-    port = int(os.getenv("SMTP_PORT", "587"))
-    user = os.getenv("SMTP_USER", "")
-    password = os.getenv("SMTP_PASSWORD", "")
-    from_email = os.getenv("EMAIL_FROM", user)
+    user = os.getenv("SMTP_USER", "").strip()
+    password = os.getenv("SMTP_PASSWORD", "").replace(" ", "").strip()
+    from_email = os.getenv("EMAIL_FROM", user).strip()
 
     if not user or not password:
         return {"ok": False, "error": "SMTP_USER or SMTP_PASSWORD missing in .env"}
+    if len(password) != 16:
+        return {
+            "ok": False,
+            "error": f"SMTP_PASSWORD length is {len(password)}, not 16. "
+                     "Use a Gmail App Password, not your login password.",
+        }
 
     msg = MIMEText("Your NEXUS ONE test code is 123456")
     msg["Subject"] = "NEXUS ONE - SMTP test"
@@ -458,14 +519,57 @@ def smtp_test(to: str):
     msg["To"] = to
 
     try:
-        with smtplib.SMTP(host, port, timeout=20) as server:
-            server.ehlo()
-            server.starttls()
-            server.ehlo()
+        with smtplib.SMTP(host, 587, timeout=20) as server:
+            server.starttls(context=ssl.create_default_context())
             server.login(user, password)
             server.sendmail(from_email, [to], msg.as_string())
-        return {"ok": True, "message": f"Real SMTP send succeeded to {to}"}
+        return {"ok": True, "port": 587, "message": f"SENT via 587 to {to}"}
     except smtplib.SMTPAuthenticationError as e:
-        return {"ok": False, "error": f"AUTH FAILED: {e}"}
+        return {"ok": False, "error": f"AUTH FAILED (587): {e}"}
+    except Exception as e:
+        err_587 = f"{type(e).__name__}: {e}"
+
+    try:
+        with smtplib.SMTP_SSL(host, 465, timeout=20) as server:
+            server.login(user, password)
+            server.sendmail(from_email, [to], msg.as_string())
+        return {"ok": True, "port": 465, "message": f"SENT via 465 to {to}"}
+    except smtplib.SMTPAuthenticationError as e:
+        return {"ok": False, "error": f"AUTH FAILED (465): {e}"}
+    except Exception as e:
+        err_465 = f"{type(e).__name__}: {e}"
+
+    return {
+        "ok": False,
+        "error": f"Both ports failed. 587: {err_587} | 465: {err_465}",
+    }
+
+
+@app.get("/api/v1/debug/sms-test")
+def sms_test(to: str):
+    from otp_sms import sms_configured, _normalize_mobile
+
+    if not sms_configured():
+        return {
+            "ok": False,
+            "error": "Twilio env variables missing in .env",
+        }
+    try:
+        from twilio.rest import Client
+    except ImportError:
+        return {"ok": False, "error": "twilio package not installed"}
+
+    number = _normalize_mobile(to)
+    try:
+        client = Client(
+            os.getenv("TWILIO_ACCOUNT_SID"),
+            os.getenv("TWILIO_AUTH_TOKEN"),
+        )
+        msg = client.messages.create(
+            body="Your NEXUS ONE test code is 123456",
+            from_=os.getenv("TWILIO_FROM_NUMBER"),
+            to=number,
+        )
+        return {"ok": True, "message": f"SMS sent to {number}", "sid": msg.sid}
     except Exception as e:
         return {"ok": False, "error": f"{type(e).__name__}: {e}"}
