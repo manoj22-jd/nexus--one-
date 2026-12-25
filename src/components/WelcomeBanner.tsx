@@ -43,18 +43,6 @@ function WelcomeBanner() {
             Your potential is endless. 🚀
           </p>
 
-          <div className="mt-5 flex flex-wrap gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
-              🔥 5 day streak
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
-              ⭐ Rank #1
-            </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold text-white backdrop-blur">
-              ✅ 3 goals completed
-            </span>
-          </div>
-
           <p className="mt-4 text-[11px] text-white/60">
             {now.toLocaleDateString('en-IN', {
               weekday: 'long',
