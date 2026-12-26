@@ -98,7 +98,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
       setMessage(res.body?.detail || 'Sign in failed.')
       return
     }
-    setStep('otp')
+    onSignedIn(res.body.user, res.body.access_token)
   }
 
   async function submitSigninOtp() {

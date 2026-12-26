@@ -381,12 +381,12 @@ def vision_analyze(req: VisionRequest, user=Depends(require_user)):
 def security_status(user=Depends(require_user)):
     return SecurityStatusResponse(
         per_account_separation=True,
-        two_step_verification=True,
-        encryption_at_rest=True,
+        two_step_verification=False,
+        encryption_at_rest=False,
         details={
             "per_account_separation": "Tasks, notes and exams are isolated per user ID in SQLite.",
-            "two_step_verification": "Email OTP (2FA) is required when signing in.",
-            "encryption_at_rest": "Sensitive client tokens and data use AES-GCM encryption.",
+            "two_step_verification": "Email code is used at sign-up and password reset. Sign-in uses your password.",
+            "encryption_at_rest": "The app does not add its own encryption to saved tasks and notes.",
         },
     )
 
@@ -445,16 +445,27 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
         )
 
     if text.startswith("add an exam") or text.startswith("add exam"):
-        payload_text = req.prompt.strip()
-        for prefix in ("add an exam:", "add exam:", "add an exam", "add exam"):
-            if payload_text.lower().startswith(prefix):
-                payload_text = payload_text[len(prefix):].strip()
-                break
+        import re
+
+        raw_text = req.prompt.strip()
+        found = re.search(r"\d{4}-\d{2}-\d{2}", raw_text)
+        try:
+            exam_day = date.fromisoformat(found.group()) if found else None
+        except ValueError:
+            exam_day = None
+        subject = re.sub(r"^add\s+(an\s+)?exam\s*:?", "", raw_text, flags=re.I)
+        if found:
+            subject = subject.replace(found.group(), "")
+        subject = re.sub(r"\s+on\s*$", "", subject.strip(), flags=re.I)
+        if exam_day is None or not subject:
+            return AgentResponse(
+                action="chat",
+                reply="Please type it like this: add exam Maths on 2027-01-15",
+            )
         return AgentResponse(
             action="add_exam",
-            target=None,
-            payload={"subject": payload_text or "Exam", "exam_date": "2026-12-31"},
-            reply=f"Exam added: {payload_text}",
+            payload={"subject": subject, "exam_date": exam_day.isoformat()},
+            reply=f"Exam added: {subject} on {exam_day.isoformat()}",
         )
 
     if text.startswith("go to ") or text.startswith("open "):

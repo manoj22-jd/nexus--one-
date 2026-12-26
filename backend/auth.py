@@ -277,19 +277,14 @@ def login_request_otp(req: LoginOtpRequest, request: Request):
         raise HTTPException(status_code=401, detail="Wrong identifier or password")
 
     fails.pop(key, None)
-    otp_key = _otp_key(req.identifier)
-    try:
-        code = store_otp(otp_key)
-    except RuntimeError as e:
-        raise HTTPException(status_code=429, detail=str(e))
-
-    try:
-        _send_otp(req.identifier, code)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Could not send code: {e}")
-
-    kind, _ = normalize_identifier(req.identifier)
-    return {"otp_required": True, "channel": kind, "message": "Verification code sent."}
+    user = UserOut(
+        id=row["id"],
+        email=row["email"],
+        name=row["name"],
+        date_of_birth=row["date_of_birth"],
+        mobile=row["mobile"],
+    )
+    return LoginResponse(access_token=make_token(user.id), user=user)
 
 
 @router.post("/login-verify-otp", response_model=LoginResponse)
