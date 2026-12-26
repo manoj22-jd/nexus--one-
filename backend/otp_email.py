@@ -56,7 +56,7 @@ def store_otp(identifier: str) -> str:
     return code
 
 
-def verify_otp(identifier: str, code: str) -> tuple[bool, str]:
+def verify_otp(identifier: str, code: str, consume: bool = True) -> tuple[bool, str]:
     key = identifier.lower()
     with _lock:
         entry = _otp_store.get(key)
@@ -71,7 +71,8 @@ def verify_otp(identifier: str, code: str) -> tuple[bool, str]:
         if entry["code_hash"] != _hash(code.strip()):
             entry["attempts"] += 1
             return False, "Incorrect OTP. Please try again."
-        del _otp_store[key]
+        if consume:
+            del _otp_store[key]
         return True, "OTP verified."
 
 

@@ -377,7 +377,7 @@ def forgot_verify_otp(req: ForgotVerifyRequest):
     row = _lookup_user(req.identifier)
     if row is None:
         raise HTTPException(status_code=404, detail="No account found")
-    ok, msg = verify_otp(_otp_key(req.identifier), req.otp)
+    ok, msg = verify_otp(_otp_key(req.identifier), req.otp, consume=False)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
     return {"ok": True, "message": "Reset code verified."}
