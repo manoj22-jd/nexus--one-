@@ -19,6 +19,8 @@ import SeeAiPage from './components/SeeAiPage'
 import SkillversePage from './components/SkillversePage'
 import ZeroAppPage from './components/ZeroAppPage'
 import HumanConnectPage from './components/HumanConnectPage'
+import DnaEnginePage from './components/DnaEnginePage'
+import IpRegistryPage from './components/IpRegistryPage'
 import SecurityPage from './components/SecurityPage'
 import SettingsPage from './components/SettingsPage'
 import ChatPanel from './components/ChatPanel'
@@ -173,6 +175,10 @@ function App() {
               <ZeroAppPage onBack={() => setActive('Home')} />
             ) : active === 'HUMAN CONNECT' ? (
               <HumanConnectPage onBack={() => setActive('Home')} />
+            ) : active === 'DNA ENGINE' ? (
+              <DnaEnginePage onBack={() => setActive('Home')} />
+            ) : active === 'IP REGISTRY' ? (
+              <IpRegistryPage onBack={() => setActive('Home')} />
             ) : active === 'Security' ? (
               <SecurityPage onBack={() => setActive('Home')} />
             ) : active === 'Settings' ? (

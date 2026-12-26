@@ -7,6 +7,8 @@ const menu = [
   { icon: '🎓', label: 'SKILLVERSE', sub: 'Study plan & quizzes' },
   { icon: '🎙️', label: 'ZERO APP', sub: 'Voice assistant' },
   { icon: '🤝', label: 'HUMAN CONNECT', sub: 'Mentor & teammate match' },
+  { icon: '🧬', label: 'DNA ENGINE', sub: 'Learning profile & AI analysis' },
+  { icon: '📜', label: 'IP REGISTRY', sub: 'Projects & achievements' },
   { icon: '🛡️', label: 'Security', sub: 'Privacy and account security' },
   { icon: '⚙️', label: 'Settings', sub: 'Preferences and app controls' },
 ]
@@ -18,8 +20,7 @@ type SidebarProps = {
 
 function Sidebar({ active, onSelect }: SidebarProps) {
   return (
-    <aside className="flex w-72 shrink-0 flex-col border-r border-[#8055FF]/15 bg-[#0B0E1E]/95 p-4">
-      {/* Brand */}
+    <aside className="flex w-72 shrink-0 flex-col border-r border-[#8055FF]/15 bg-[#0B0E1E]/70 p-4 backdrop-blur-xl">
       <div className="mb-6 flex items-center gap-3 px-2">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#8055FF] to-[#A78BFA] text-base font-black text-white shadow-[0_0_20px_rgba(128,85,255,0.6)]">
           N
@@ -38,7 +39,6 @@ function Sidebar({ active, onSelect }: SidebarProps) {
         Navigation
       </p>
 
-      {/* Nav */}
       <nav className="flex flex-1 flex-col gap-1 overflow-y-auto">
         {menu.map((item) => {
           const isActive = active === item.label
@@ -79,8 +79,7 @@ function Sidebar({ active, onSelect }: SidebarProps) {
         })}
       </nav>
 
-      {/* Footer user chip */}
-      <div className="mt-4 rounded-xl border border-[#8055FF]/20 bg-[#141833] p-3">
+      <div className="mt-4 rounded-xl border border-[#8055FF]/20 bg-[#141833]/70 p-3 backdrop-blur">
         <div className="flex items-center gap-3">
           <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#8055FF] to-[#A78BFA] text-xs font-bold text-white">
             M

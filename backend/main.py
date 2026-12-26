@@ -23,6 +23,9 @@ from notes import router as notes_router  # noqa: E402
 from tasks import router as tasks_router  # noqa: E402
 from documents import router as documents_router  # noqa: E402
 from system import router as system_router  # noqa: E402
+from dna import router as dna_router  # noqa: E402
+from ip import router as ip_router  # noqa: E402
+from human_connect import router as connect_router  # noqa: E402
 from chat_memory import get_history, add_message, clear_history  # noqa: E402
 
 API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -56,7 +59,7 @@ def check_rate(user_id: int) -> None:
 
 init_db()
 
-app = FastAPI(title="NEXUS ONE Backend", version="2.1")
+app = FastAPI(title="NEXUS ONE Backend", version="2.2")
 
 app.add_middleware(
     CORSMiddleware,
@@ -76,6 +79,9 @@ app.include_router(notes_router)
 app.include_router(exams_router)
 app.include_router(documents_router)
 app.include_router(system_router)
+app.include_router(dna_router)
+app.include_router(ip_router)
+app.include_router(connect_router)
 
 
 class ChatRequest(BaseModel):
@@ -202,7 +208,7 @@ def health():
     return {
         "status": "ok",
         "service": "NEXUS ONE backend",
-        "version": "2.1",
+        "version": "2.2",
         "ai_configured": client is not None,
         "model": MODEL,
         "auth_configured": len(os.getenv("JWT_SECRET", "")) >= 32,
@@ -322,28 +328,34 @@ def quiz(req: QuizRequest, user=Depends(require_user)):
 
 @app.post("/api/v1/research", response_model=ResearchResponse)
 def research(req: ResearchRequest, user=Depends(require_user)):
+    from web_search import search_web
+
     check_rate(user.id)
-    prompt = (
-        f"Research the following topic for a student:\n{req.query.strip()}\n\n"
-        "Rules:\n"
-        "- Write a clear, factual summary in 3 to 6 short paragraphs.\n"
-        "- Then list 3 to 5 credible source names or references.\n"
-        "- Use plain text only, no markdown symbols.\n"
-        "- If something is uncertain, say so.\n"
-        "- Return JSON with two fields: 'summary' (string) and 'sources' (list of strings)."
-    )
-    raw = ask_gemini(prompt, schema=ResearchResponse)
-    try:
-        data = ResearchResponse.model_validate_json(raw)
-    except Exception:
-        raise HTTPException(
-            status_code=502,
-            detail="The AI returned a research answer in the wrong format. Please try again.",
+
+    results = search_web(req.query.strip(), limit=5)
+    sources = [f"{r['title']} — {r['url']}" for r in results]
+
+    if results:
+        context = "\n".join(f"- {r['title']}: {r['url']}" for r in results)
+        prompt = (
+            f"Research the following topic for a student:\n{req.query.strip()}\n\n"
+            "Here are real web sources:\n"
+            + context
+            + "\n\nRules:\n"
+            "- Write a clear, factual summary in 3 to 6 short paragraphs.\n"
+            "- Base the summary on general knowledge, but mention where the sources help.\n"
+            "- Do NOT invent URLs. Only reference the source titles above.\n"
+            "- Plain text only, no markdown symbols."
         )
-    return ResearchResponse(
-        summary=data.summary.strip(),
-        sources=[s.strip() for s in data.sources if s.strip()][:5],
-    )
+    else:
+        prompt = (
+            f"Research the following topic for a student:\n{req.query.strip()}\n\n"
+            "Write a clear, factual summary in 3 to 6 short paragraphs.\n"
+            "Plain text only. If something is uncertain, say so."
+        )
+
+    summary = ask_gemini(prompt)
+    return ResearchResponse(summary=summary, sources=sources)
 
 
 @app.post("/api/v1/vision/analyze", response_model=VisionResponse)
@@ -383,8 +395,8 @@ def security_status(user=Depends(require_user)):
         encryption_at_rest=True,
         details={
             "per_account_separation": "Tasks, notes and exams are isolated per user ID in the database.",
-            "two_step_verification": "Email OTP is required for sign-up and password reset.",
-            "encryption_at_rest": "Saved browser data is encrypted with AES-GCM (Web Crypto API).",
+            "two_step_verification": "Email OTP is required for sign-up and password reset. Sign-in uses email/mobile and password only.",
+            "encryption_at_rest": "Saved browser data (notes draft, tokens) is encrypted with AES-GCM via the Web Crypto API. Database rows are not encrypted at rest.",
         },
     )
 

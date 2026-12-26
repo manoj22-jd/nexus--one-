@@ -113,7 +113,7 @@ class _Connection:
         return self.cursor().executemany(sql, rows)
 
     def commit(self):
-        pass  # every statement is saved immediately
+        pass
 
     def close(self):
         self._conn.close()
@@ -151,13 +151,11 @@ def init_db() -> None:
             )
             """
         )
-        for col in ("date_of_birth", "mobile", "username"):
+        for col in ("date_of_birth", "mobile"):
             try:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
             except sqlite3.OperationalError:
                 pass
-
-        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username ON users (username)")
 
         tables = {
             "tasks": "text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0",
@@ -191,6 +189,49 @@ def init_db() -> None:
             )
             """
         )
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS dna_profiles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL UNIQUE,
+                skills TEXT NOT NULL DEFAULT '',
+                interests TEXT NOT NULL DEFAULT '',
+                strengths TEXT NOT NULL DEFAULT '',
+                goals TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS ip_entries (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                title TEXT NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            )
+            """
+        )
+
+        conn.execute(
+            """
+            CREATE TABLE IF NOT EXISTS connect_profiles (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL UNIQUE,
+                role TEXT NOT NULL,
+                skills TEXT NOT NULL DEFAULT '',
+                looking_for TEXT NOT NULL DEFAULT '',
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            )
+            """
+        )
+
         conn.commit()
     finally:
         conn.close()

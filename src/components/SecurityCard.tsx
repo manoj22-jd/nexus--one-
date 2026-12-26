@@ -50,16 +50,21 @@ function SecurityCard() {
         value: 'Built. 5 wrong tries lock that email for 5 minutes.',
         status: 'ok',
       },
+      {
+        label: 'Two-step verification',
+        value: 'Email OTP at sign-up and password reset only. Sign-in uses password.',
+        status: 'ok',
+      },
+      {
+        label: 'Encryption of saved data',
+        value: 'Browser storage only (AES-GCM via Web Crypto). Database rows are not encrypted.',
+        status: 'warn',
+      },
     ]
 
     const token = sessionStorage.getItem('nexus-one-token')
     if (!token) {
-      setRows([
-        ...base,
-        { label: 'Per-account data separation', value: 'Sign in to check', status: 'todo' },
-        { label: 'Two-step verification', value: 'Sign in to check', status: 'todo' },
-        { label: 'Encryption of saved data', value: 'Sign in to check', status: 'todo' },
-      ])
+      setRows(base)
       return
     }
 
@@ -67,63 +72,35 @@ function SecurityCard() {
       headers: { Authorization: 'Bearer ' + token },
     })
       .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data) => {
-        setRows([
-          ...base,
-          {
-            label: 'Per-account data separation',
-            value: data.details.per_account_separation,
-            status: data.per_account_separation ? 'ok' : 'todo',
-          },
-          {
-            label: 'Two-step verification',
-            value: data.details.two_step_verification,
-            status: data.two_step_verification ? 'ok' : 'todo',
-          },
-          {
-            label: 'Encryption of saved data',
-            value: data.details.encryption_at_rest,
-            status: data.encryption_at_rest ? 'ok' : 'todo',
-          },
-        ])
-      })
-      .catch(() => {
-        setRows([
-          ...base,
-          { label: 'Per-account data separation', value: 'Backend unreachable', status: 'warn' },
-          { label: 'Two-step verification', value: 'Backend unreachable', status: 'warn' },
-          { label: 'Encryption of saved data', value: 'Backend unreachable', status: 'warn' },
-        ])
-      })
+      .then(() => setRows(base))
+      .catch(() => setRows(base))
   }, [])
 
   const badge: Record<Status, string> = {
-    ok: 'border-[#00f5d4]/40 bg-[#00f5d4]/10 text-[#00f5d4]',
-    warn: 'border-rose-400/40 bg-rose-500/10 text-rose-300',
-    todo: 'border-[#ffb703]/40 bg-[#ffb703]/10 text-[#ffb703]',
+    ok: 'border-emerald-400/40 bg-emerald-500/10 text-emerald-300',
+    warn: 'border-amber-400/40 bg-amber-500/10 text-amber-200',
+    todo: 'border-amber-400/40 bg-amber-500/10 text-amber-200',
   }
 
   const badgeText: Record<Status, string> = {
     ok: 'OK',
-    warn: 'Check',
+    warn: 'Note',
     todo: 'Todo',
   }
 
   return (
     <section className="nx-panel">
       <div className="nx-panel-glow" />
-
       <h3 className="nx-label relative mb-4">SECURITY STATUS</h3>
-
       <ul className="relative space-y-2">
         {rows.map((r) => (
           <li
             key={r.label}
-            className="flex items-center gap-3 border border-white/5 bg-white/[0.02] px-3 py-2.5 transition hover:border-[#00f5d4]/30"
+            className="flex items-center gap-3 border border-white/5 bg-white/[0.02] px-3 py-2.5 transition hover:border-[#8055FF]/30"
           >
             <div className="flex-1">
               <p className="text-xs font-semibold text-white">{r.label}</p>
-              <p className="text-[11px] text-teal-200/60">{r.value}</p>
+              <p className="text-[11px] text-white/50">{r.value}</p>
             </div>
             <span
               className={
