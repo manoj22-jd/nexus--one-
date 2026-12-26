@@ -31,11 +31,14 @@ def normalize_identifier(identifier: str) -> tuple[str, str]:
     raw = identifier.strip().lower()
     if "@" in raw:
         return "email", raw
+    if any(ch.isalpha() for ch in raw):
+        return "username", raw
     digits = "".join(ch for ch in raw if ch.isdigit())
     return "mobile", digits
 
 
 class RegisterOtpRequest(BaseModel):
+    username: str = Field(default="", max_length=200)
     identifier: str = Field(min_length=3, max_length=200)
     name: str = Field(min_length=1, max_length=60)
     password: str = Field(min_length=8, max_length=128)
@@ -127,6 +130,11 @@ def _lookup_user(identifier: str):
     kind, value = normalize_identifier(identifier)
     conn = get_connection()
     try:
+        if kind == "username":
+            return conn.execute(
+                "SELECT id, email, name, password_hash, date_of_birth, mobile FROM users WHERE username = ?",
+                (value,),
+            ).fetchone()
         if kind == "email":
             return conn.execute(
                 "SELECT id, email, name, password_hash, date_of_birth, mobile FROM users WHERE lower(email) = ?",
@@ -178,6 +186,24 @@ def register_request_otp(req: RegisterOtpRequest):
     if age < 13:
         raise HTTPException(status_code=400, detail="You must be at least 13 years old")
 
+    if kind == "username":
+        raise HTTPException(status_code=400, detail="Please enter a valid email")
+    username = req.username.strip().lower()
+    if not re.match(r"^[a-z][a-z0-9_]{2,19}$", username):
+        raise HTTPException(
+            status_code=400,
+            detail="Username: 3 to 20 letters, numbers or _, starting with a letter",
+        )
+    conn = get_connection()
+    try:
+        taken = conn.execute(
+            "SELECT id FROM users WHERE username = ?", (username,)
+        ).fetchone()
+    finally:
+        conn.close()
+    if taken is not None:
+        raise HTTPException(status_code=409, detail="That username is already taken")
+
     conn = get_connection()
     try:
         if kind == "email":
@@ -204,6 +230,7 @@ def register_request_otp(req: RegisterOtpRequest):
         "kind": kind,
         "value": value,
         "name": name,
+        "username": username,
         "password_hash": hasher.hash(req.password),
         "date_of_birth": req.date_of_birth,
     }
@@ -233,13 +260,14 @@ def verify_otp_and_register(req: VerifyOtpRequest):
         email = pending["value"] if pending["kind"] == "email" else None
         mobile = pending["value"] if pending["kind"] == "mobile" else None
         cur = conn.execute(
-            "INSERT INTO users (email, name, password_hash, date_of_birth, mobile) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO users (email, name, password_hash, date_of_birth, mobile, username) VALUES (?, ?, ?, ?, ?, ?)",
             (
                 email,
                 pending["name"],
                 pending["password_hash"],
                 pending["date_of_birth"],
                 mobile,
+                pending["username"],
             ),
         )
         conn.commit()
@@ -351,6 +379,8 @@ def forgot_request_otp(req: ForgotOtpRequest):
     row = _lookup_user(req.identifier)
     if row is None:
         raise HTTPException(status_code=404, detail="No account found")
+    if normalize_identifier(req.identifier)[0] == "username":
+        raise HTTPException(status_code=400, detail="Please enter your email to reset the password")
 
     otp_key = _otp_key(req.identifier)
     try:

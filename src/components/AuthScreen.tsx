@@ -19,6 +19,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
   const [mode, setMode] = useState<Flow>('signin')
   const [step, setStep] = useState<'form' | 'otp' | 'reset' | 'done'>('form')
   const [name, setName] = useState('')
+  const [username, setUsername] = useState('')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [dob, setDob] = useState('')
@@ -44,7 +45,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
 
   async function submitSignup() {
     setMessage('')
-    if (name.trim() === '' || identifier.trim() === '' || password === '' || dob === '') {
+    if (name.trim() === '' || username.trim() === '' || identifier.trim() === '' || password === '' || dob === '') {
       setMessage('Please fill in all fields.')
       return
     }
@@ -52,6 +53,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     const res = await post('/register-request-otp', {
       identifier: identifier.trim(),
       name: name.trim(),
+      username: username.trim(),
       password,
       date_of_birth: dob,
     })
@@ -360,7 +362,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
         </h2>
         <p className="mt-1 text-sm text-slate-500">
           {mode === 'signin'
-            ? 'Sign in with your email or mobile number.'
+            ? 'Sign in with your username or email.'
             : 'Start in under a minute.'}
         </p>
 
@@ -371,6 +373,12 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Your name"
+                className={field}
+              />
+              <input
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="Choose a username"
                 className={field}
               />
               <div>
@@ -389,7 +397,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
           <input
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="Email or mobile number"
+            placeholder={mode === 'signup' ? 'Email' : 'Username or email'}
             className={field}
           />
           <input

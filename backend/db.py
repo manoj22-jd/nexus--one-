@@ -151,11 +151,13 @@ def init_db() -> None:
             )
             """
         )
-        for col in ("date_of_birth", "mobile"):
+        for col in ("date_of_birth", "mobile", "username"):
             try:
                 conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
             except sqlite3.OperationalError:
                 pass
+
+        conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS users_username ON users (username)")
 
         tables = {
             "tasks": "text TEXT NOT NULL, done INTEGER NOT NULL DEFAULT 0",
