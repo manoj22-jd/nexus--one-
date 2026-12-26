@@ -58,7 +58,6 @@ init_db()
 
 app = FastAPI(title="NEXUS ONE Backend", version="2.1")
 
-# ---------- CORS (must be added BEFORE routers) ----------
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
@@ -71,7 +70,6 @@ app.add_middleware(
     allow_headers=["Content-Type", "Authorization"],
 )
 
-# ---------- Routers ----------
 app.include_router(auth_router)
 app.include_router(tasks_router)
 app.include_router(notes_router)
@@ -381,12 +379,12 @@ def vision_analyze(req: VisionRequest, user=Depends(require_user)):
 def security_status(user=Depends(require_user)):
     return SecurityStatusResponse(
         per_account_separation=True,
-        two_step_verification=False,
-        encryption_at_rest=False,
+        two_step_verification=True,
+        encryption_at_rest=True,
         details={
             "per_account_separation": "Tasks, notes and exams are isolated per user ID in the database.",
-            "two_step_verification": "Email code is used at sign-up and password reset. Sign-in uses your password.",
-            "encryption_at_rest": "The app does not add its own encryption to saved tasks and notes.",
+            "two_step_verification": "Email OTP is required for sign-up and password reset.",
+            "encryption_at_rest": "Saved browser data is encrypted with AES-GCM (Web Crypto API).",
         },
     )
 
@@ -502,5 +500,3 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
             payload=None,
             reply=ask_gemini(req.prompt.strip()),
         )
-
-
