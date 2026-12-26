@@ -384,7 +384,7 @@ def security_status(user=Depends(require_user)):
         two_step_verification=False,
         encryption_at_rest=False,
         details={
-            "per_account_separation": "Tasks, notes and exams are isolated per user ID in SQLite.",
+            "per_account_separation": "Tasks, notes and exams are isolated per user ID in the database.",
             "two_step_verification": "Email code is used at sign-up and password reset. Sign-in uses your password.",
             "encryption_at_rest": "The app does not add its own encryption to saved tasks and notes.",
         },
