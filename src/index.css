@@ -190,3 +190,25 @@ aside { background: rgba(9, 8, 18, 0.82) !important; backdrop-filter: blur(18px)
 main { scroll-behavior: smooth; }
 main > * { max-width: 1180px; margin-left: auto; margin-right: auto; width: 100%; }
 button:focus-visible, input:focus-visible { outline: 2px solid #d4af37; outline-offset: 2px; }
+
+/* black gold theme */
+h1, h2, h3 { font-family: Georgia, "Times New Roman", serif !important; letter-spacing: .01em; }
+main h2 { text-shadow: 0 2px 24px rgba(212, 175, 55, .35); }
+main section[class*="from-[#8055FF]"] {
+  background: linear-gradient(125deg, #17130a 0%, #2a2110 45%, #191230 100%) !important;
+  border: 1px solid rgba(232, 205, 122, .55) !important;
+  box-shadow: 0 30px 70px -35px rgba(212, 175, 55, .55), inset 0 1px 0 rgba(255, 240, 190, .18);
+}
+main .rounded-2xl, .nx-panel {
+  background-image: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)) !important;
+  backdrop-filter: blur(20px);
+}
+.nx-btn-solid, main button.rounded-xl {
+  background: linear-gradient(120deg, #b8912f, #f3dd95, #b8912f) !important;
+  background-size: 200% 100% !important;
+  color: #17120a !important;
+  font-weight: 700;
+}
+.nx-btn-solid:hover, main button.rounded-xl:hover { background-position: 100% 0 !important; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: rgba(212, 175, 55, .45); border-radius: 8px; }
