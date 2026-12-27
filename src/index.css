@@ -159,3 +159,28 @@ body {
 ::-webkit-scrollbar-track { background: #080B18; }
 ::-webkit-scrollbar-thumb { background: rgba(128, 85, 255, 0.4); border-radius: 9999px; }
 ::-webkit-scrollbar-thumb:hover { background: rgba(157, 140, 255, 0.7); }
+/* luxury layer */
+aside { position: relative; z-index: 10; }
+main .rounded-2xl, main .rounded-3xl, .nx-panel {
+  border-color: rgba(212, 175, 55, 0.28) !important;
+  transition: transform .35s ease, box-shadow .35s ease;
+}
+main .rounded-2xl:hover, main .rounded-3xl:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 45px -18px rgba(212, 175, 55, 0.45);
+}
+main > * { animation: lux-in .7s ease both; }
+main > *:nth-child(2) { animation-delay: .1s; }
+main > *:nth-child(3) { animation-delay: .2s; }
+button { transition: all .25s ease; }
+button:hover { filter: brightness(1.15); }
+.nx-btn-solid, main button.rounded-xl:hover {
+  box-shadow: 0 0 22px rgba(212, 175, 55, 0.35);
+}
+@keyframes lux-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  main > * { animation: none; }
+}
