@@ -23,6 +23,8 @@ jobs:
 
       - name: Build web app
         run: npm run build
+        env:
+          VITE_API_URL: https://nexus-one-n3hm.onrender.com
 
       - name: Sync Capacitor
         run: npx cap sync android
