@@ -8,7 +8,8 @@ from datetime import datetime, timedelta, timezone
 import jwt
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerifyMismatchError
-from fastapi import APIRouter, Header, HTTPException, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 
 from db import get_connection
@@ -77,12 +78,18 @@ class ForgotResetRequest(BaseModel):
     new_password: str = Field(min_length=8, max_length=128)
 
 
+class Toggle2FA(BaseModel):
+    enabled: bool
+
+
 class UserOut(BaseModel):
     id: int
     email: str | None = None
     name: str
     date_of_birth: str | None = None
     mobile: str | None = None
+    email_verified: bool = False
+    two_factor_enabled: bool = False
 
 
 class LoginResponse(BaseModel):
@@ -134,11 +141,11 @@ def _lookup_user(identifier: str):
     try:
         if kind == "email":
             return conn.execute(
-                "SELECT id, email, name, password_hash, date_of_birth, mobile FROM users WHERE lower(email) = ?",
+                "SELECT id, email, name, password_hash, date_of_birth, mobile, email_verified, two_factor_enabled FROM users WHERE lower(email) = ?",
                 (value,),
             ).fetchone()
         return conn.execute(
-            "SELECT id, email, name, password_hash, date_of_birth, mobile FROM users WHERE mobile IS NOT NULL AND replace(mobile,' ','') = ?",
+            "SELECT id, email, name, password_hash, date_of_birth, mobile, email_verified, two_factor_enabled FROM users WHERE mobile IS NOT NULL AND replace(mobile,' ','') = ?",
             (value,),
         ).fetchone()
     finally:
@@ -238,7 +245,7 @@ def verify_otp_and_register(req: VerifyOtpRequest):
         email = pending["value"] if pending["kind"] == "email" else None
         mobile = pending["value"] if pending["kind"] == "mobile" else None
         cur = conn.execute(
-            "INSERT INTO users (email, name, password_hash, date_of_birth, mobile) VALUES (?, ?, ?, ?, ?)",
+            "INSERT INTO users (email, name, password_hash, date_of_birth, mobile, email_verified) VALUES (?, ?, ?, ?, ?, 1)",
             (
                 email,
                 pending["name"],
@@ -254,13 +261,15 @@ def verify_otp_and_register(req: VerifyOtpRequest):
             name=pending["name"],
             date_of_birth=pending["date_of_birth"],
             mobile=mobile,
+            email_verified=True,
+            two_factor_enabled=False,
         )
         return VerifyOtpResponse(access_token=make_token(user.id), user=user)
     finally:
         conn.close()
 
 
-@router.post("/login", response_model=LoginResponse)
+@router.post("/login")
 def login_direct(req: LoginDirectRequest, request: Request):
     row = _lookup_user(req.identifier)
     host = request.client.host if request.client else "unknown"
@@ -286,12 +295,23 @@ def login_direct(req: LoginDirectRequest, request: Request):
 
     fails.pop(key, None)
 
+    if row["two_factor_enabled"]:
+        otp_key = _otp_key(req.identifier)
+        code = store_otp(otp_key)
+        _send_otp(req.identifier, code)
+        return JSONResponse(
+            status_code=202,
+            content={"otp_required": True, "message": "Two-factor code sent."},
+        )
+
     user = UserOut(
         id=row["id"],
         email=row["email"],
         name=row["name"],
         date_of_birth=row["date_of_birth"],
         mobile=row["mobile"],
+        email_verified=bool(row["email_verified"]),
+        two_factor_enabled=bool(row["two_factor_enabled"]),
     )
     return LoginResponse(access_token=make_token(user.id), user=user)
 
@@ -350,6 +370,8 @@ def login_verify_otp(req: LoginVerifyOtpRequest):
         name=row["name"],
         date_of_birth=row["date_of_birth"],
         mobile=row["mobile"],
+        email_verified=bool(row["email_verified"]),
+        two_factor_enabled=bool(row["two_factor_enabled"]),
     )
     return LoginResponse(access_token=make_token(user.id), user=user)
 
@@ -369,7 +391,7 @@ def me(authorization: str | None = Header(default=None)):
     conn = get_connection()
     try:
         row = conn.execute(
-            "SELECT id, email, name, date_of_birth, mobile FROM users WHERE id = ?",
+            "SELECT id, email, name, date_of_birth, mobile, email_verified, two_factor_enabled FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
     finally:
@@ -383,6 +405,8 @@ def me(authorization: str | None = Header(default=None)):
         name=row["name"],
         date_of_birth=row["date_of_birth"],
         mobile=row["mobile"],
+        email_verified=bool(row["email_verified"]),
+        two_factor_enabled=bool(row["two_factor_enabled"]),
     )
 
 
@@ -442,3 +466,17 @@ def forgot_reset_password(req: ForgotResetRequest):
     finally:
         conn.close()
     return {"ok": True, "message": "Password updated."}
+
+
+@router.post("/toggle-2fa")
+def toggle_2fa(req: Toggle2FA, user=Depends(require_user)):
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE users SET two_factor_enabled = ? WHERE id = ?",
+            (1 if req.enabled else 0, user.id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "two_factor_enabled": req.enabled}

@@ -26,6 +26,7 @@ from system import router as system_router  # noqa: E402
 from dna import router as dna_router  # noqa: E402
 from ip import router as ip_router  # noqa: E402
 from human_connect import router as connect_router  # noqa: E402
+from billing import router as billing_router  # noqa: E402
 from chat_memory import get_history, add_message, clear_history  # noqa: E402
 
 API_KEY = os.getenv("GEMINI_API_KEY", "")
@@ -59,12 +60,16 @@ def check_rate(user_id: int) -> None:
 
 init_db()
 
-app = FastAPI(title="NEXUS ONE Backend", version="2.2")
+app = FastAPI(title="NEXUS ONE Backend", version="2.3")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
+        "https://nexusone.omnexlab.site",
         "https://nexus-one-ten-theta.vercel.app",
+        "https://localhost",
+        "http://localhost",
+        "capacitor://localhost",
         "http://localhost:5173",
         "http://127.0.0.1:5173",
     ],
@@ -82,6 +87,7 @@ app.include_router(system_router)
 app.include_router(dna_router)
 app.include_router(ip_router)
 app.include_router(connect_router)
+app.include_router(billing_router)
 
 
 class ChatRequest(BaseModel):
@@ -208,7 +214,7 @@ def health():
     return {
         "status": "ok",
         "service": "NEXUS ONE backend",
-        "version": "2.2",
+        "version": "2.3",
         "ai_configured": client is not None,
         "model": MODEL,
         "auth_configured": len(os.getenv("JWT_SECRET", "")) >= 32,

@@ -17,8 +17,6 @@ NOW_TEXT = "DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')"
 
 
 class Row(tuple):
-    """A row that can be read by position or by column name."""
-
     def __new__(cls, names, values):
         row = super().__new__(cls, values)
         row._names = names
@@ -147,13 +145,22 @@ def init_db() -> None:
                 password_hash TEXT NOT NULL,
                 date_of_birth TEXT,
                 mobile TEXT,
+                email_verified INTEGER NOT NULL DEFAULT 0,
+                two_factor_enabled INTEGER NOT NULL DEFAULT 0,
+                plan TEXT NOT NULL DEFAULT 'free',
                 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )
             """
         )
-        for col in ("date_of_birth", "mobile"):
+        for col, typ in [
+            ("date_of_birth", "TEXT"),
+            ("mobile", "TEXT"),
+            ("email_verified", "INTEGER NOT NULL DEFAULT 0"),
+            ("two_factor_enabled", "INTEGER NOT NULL DEFAULT 0"),
+            ("plan", "TEXT NOT NULL DEFAULT 'free'"),
+        ]:
             try:
-                conn.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
+                conn.execute(f"ALTER TABLE users ADD COLUMN {col} {typ}")
             except sqlite3.OperationalError:
                 pass
 
@@ -189,7 +196,6 @@ def init_db() -> None:
             )
             """
         )
-
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS dna_profiles (
@@ -204,7 +210,6 @@ def init_db() -> None:
             )
             """
         )
-
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS ip_entries (
@@ -217,7 +222,6 @@ def init_db() -> None:
             )
             """
         )
-
         conn.execute(
             """
             CREATE TABLE IF NOT EXISTS connect_profiles (
@@ -231,7 +235,6 @@ def init_db() -> None:
             )
             """
         )
-
         conn.commit()
     finally:
         conn.close()

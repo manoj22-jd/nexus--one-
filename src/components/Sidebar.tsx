@@ -9,6 +9,7 @@ const menu = [
   { icon: '🤝', label: 'HUMAN CONNECT', sub: 'Mentor & teammate match' },
   { icon: '🧬', label: 'DNA ENGINE', sub: 'Learning profile & AI analysis' },
   { icon: '📜', label: 'IP REGISTRY', sub: 'Projects & achievements' },
+  { icon: '💳', label: 'Billing', sub: 'Plans & payment' },
   { icon: '🛡️', label: 'Security', sub: 'Privacy and account security' },
   { icon: '⚙️', label: 'Settings', sub: 'Preferences and app controls' },
 ]

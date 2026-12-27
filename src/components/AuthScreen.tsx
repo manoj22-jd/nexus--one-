@@ -26,6 +26,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
   const [newPassword, setNewPassword] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [otpMode, setOtpMode] = useState<'signup' | 'signin' | 'forgot'>('signup')
 
   async function post(path: string, payload: object) {
     const response = await fetch(BASE_URL + path, {
@@ -60,17 +61,19 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
       setMessage(res.body?.detail || 'Could not send OTP.')
       return
     }
+    setOtpMode('signup')
     setStep('otp')
   }
 
-  async function submitSignupOtp() {
+  async function submitOtp() {
     setMessage('')
     if (otp.trim() === '') {
       setMessage('Please enter the code.')
       return
     }
     setLoading(true)
-    const res = await post('/verify-otp', {
+    const path = otpMode === 'signin' ? '/login-verify-otp' : '/verify-otp'
+    const res = await post(path, {
       identifier: identifier.trim(),
       otp: otp.trim(),
     })
@@ -94,6 +97,13 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
       password,
     })
     setLoading(false)
+
+    if (res.status === 202 && res.body?.otp_required) {
+      setOtpMode('signin')
+      setStep('otp')
+      return
+    }
+
     if (!res.ok) {
       setMessage(res.body?.detail || 'Sign in failed.')
       return
@@ -115,6 +125,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
       return
     }
     setMessage(res.body?.message || 'Reset code sent.')
+    setOtpMode('forgot')
     setStep('otp')
   }
 
@@ -173,42 +184,41 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
   }
 
   const field =
-    'w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 placeholder-slate-400 outline-none transition focus:border-indigo-500 focus:shadow-[0_0_0_3px_rgba(99,102,241,0.15)]'
+    'w-full rounded-xl border border-[#8055FF]/25 bg-[#0B0E1E]/80 px-4 py-3 text-sm text-white placeholder-white/40 outline-none transition focus:border-[#A78BFA] focus:shadow-[0_0_0_3px_rgba(128,85,255,0.2)]'
 
-  if (step === 'otp' && mode !== 'forgot') {
-    const isSignup = mode === 'signup'
+  if (step === 'otp') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+      <div className="flex min-h-screen items-center justify-center bg-[#080B18] p-4">
         <div className="nx-panel w-full max-w-md">
-          <h2 className="text-2xl font-extrabold text-slate-900">
-            {isSignup ? 'Verify your account' : 'Two-step verification'}
+          <div className="nx-panel-glow" />
+          <h2 className="nx-gradient-text font-display relative text-2xl font-black">
+            {otpMode === 'signup' ? 'Verify your account' : otpMode === 'signin' ? 'Two-factor verification' : 'Enter reset code'}
           </h2>
-          <p className="mt-2 text-sm text-slate-500">
-            We sent a 6-digit code to{' '}
-            <span className="font-semibold text-indigo-600">{identifier}</span>
+          <p className="relative mt-2 text-sm text-white/60">
+            We sent a 6-digit code to <span className="font-semibold text-[#A78BFA]">{identifier}</span>
           </p>
           <input
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
             placeholder="000000"
             maxLength={6}
-            className={field + ' mt-4 text-center text-2xl tracking-[0.5em]'}
+            className={field + ' relative mt-4 text-center text-2xl tracking-[0.5em]'}
           />
           {message !== '' && (
-            <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+            <p className="relative mt-3 border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
               {message}
             </p>
           )}
           <button
-            onClick={submitSignupOtp}
+            onClick={otpMode === 'forgot' ? submitForgotOtp : submitOtp}
             disabled={loading}
-            className="nx-btn-solid mt-4 w-full"
+            className="nx-btn-solid relative mt-4 w-full"
           >
-            {loading ? 'Verifying...' : 'Verify & Create Account'}
+            {loading ? 'Verifying...' : otpMode === 'signup' ? 'Verify & Create Account' : otpMode === 'signin' ? 'Verify & Sign In' : 'Verify code'}
           </button>
           <button
             onClick={backToForm}
-            className="mt-3 w-full text-center text-sm text-slate-500 hover:text-slate-800"
+            className="relative mt-3 w-full text-center text-sm text-white/60 hover:text-white"
           >
             ← Back
           </button>
@@ -220,31 +230,32 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
   if (mode === 'forgot') {
     if (step === 'form') {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <div className="flex min-h-screen items-center justify-center bg-[#080B18] p-4">
           <div className="nx-panel w-full max-w-md">
-            <h2 className="text-2xl font-extrabold text-slate-900">Reset password</h2>
-            <p className="mt-2 text-sm text-slate-500">Enter your email or mobile number.</p>
+            <div className="nx-panel-glow" />
+            <h2 className="nx-gradient-text font-display relative text-2xl font-black">Reset password</h2>
+            <p className="relative mt-2 text-sm text-white/60">Enter your email or mobile number.</p>
             <input
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
               placeholder="Email or mobile number"
-              className={field + ' mt-4'}
+              className={field + ' relative mt-4'}
             />
             {message !== '' && (
-              <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <p className="relative mt-3 border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
                 {message}
               </p>
             )}
             <button
               onClick={submitForgotRequest}
               disabled={loading}
-              className="nx-btn-solid mt-4 w-full"
+              className="nx-btn-solid relative mt-4 w-full"
             >
               {loading ? 'Sending...' : 'Send reset code'}
             </button>
             <button
               onClick={backToSignin}
-              className="mt-3 w-full text-center text-sm text-slate-500 hover:text-slate-800"
+              className="relative mt-3 w-full text-center text-sm text-white/60 hover:text-white"
             >
               ← Back to sign in
             </button>
@@ -253,72 +264,34 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
       )
     }
 
-    if (step === 'otp') {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-          <div className="nx-panel w-full max-w-md">
-            <h2 className="text-2xl font-extrabold text-slate-900">Enter reset code</h2>
-            <p className="mt-2 text-sm text-slate-500">
-              Code sent to{' '}
-              <span className="font-semibold text-indigo-600">{identifier}</span>
-            </p>
-            <input
-              value={otp}
-              onChange={(e) => setOtp(e.target.value)}
-              placeholder="000000"
-              maxLength={6}
-              className={field + ' mt-4 text-center text-2xl tracking-[0.5em]'}
-            />
-            {message !== '' && (
-              <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
-                {message}
-              </p>
-            )}
-            <button
-              onClick={submitForgotOtp}
-              disabled={loading}
-              className="nx-btn-solid mt-4 w-full"
-            >
-              {loading ? 'Verifying...' : 'Verify code'}
-            </button>
-            <button
-              onClick={backToForm}
-              className="mt-3 w-full text-center text-sm text-slate-500 hover:text-slate-800"
-            >
-              ← Back
-            </button>
-          </div>
-        </div>
-      )
-    }
-
     if (step === 'reset') {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+        <div className="flex min-h-screen items-center justify-center bg-[#080B18] p-4">
           <div className="nx-panel w-full max-w-md">
-            <h2 className="text-2xl font-extrabold text-slate-900">New password</h2>
+            <div className="nx-panel-glow" />
+            <h2 className="nx-gradient-text font-display relative text-2xl font-black">New password</h2>
             <input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="New password (8+ chars)"
-              className={field + ' mt-4'}
+              className={field + ' relative mt-4'}
             />
             {message !== '' && (
-              <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+              <p className="relative mt-3 border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
                 {message}
               </p>
             )}
             <button
               onClick={submitForgotReset}
               disabled={loading}
-              className="nx-btn-solid mt-4 w-full"
+              className="nx-btn-solid relative mt-4 w-full"
             >
               {loading ? 'Saving...' : 'Reset password'}
             </button>
             <button
               onClick={backToSignin}
-              className="mt-3 w-full text-center text-sm text-slate-500 hover:text-slate-800"
+              className="relative mt-3 w-full text-center text-sm text-white/60 hover:text-white"
             >
               ← Back to sign in
             </button>
@@ -328,14 +301,15 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     }
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
+      <div className="flex min-h-screen items-center justify-center bg-[#080B18] p-4">
         <div className="nx-panel w-full max-w-md text-center">
-          <h2 className="text-2xl font-extrabold text-slate-900">
+          <div className="nx-panel-glow" />
+          <h2 className="nx-gradient-text font-display relative text-2xl font-black">
             Password reset complete
           </h2>
           <button
             onClick={backToSignin}
-            className="nx-btn-solid mt-6 w-full"
+            className="nx-btn-solid relative mt-6 w-full"
           >
             Go to sign in
           </button>
@@ -345,37 +319,37 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
   }
 
   return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 p-4">
-      <div className="pointer-events-none absolute -left-40 top-0 h-[480px] w-[480px] rounded-full bg-indigo-200/40 blur-[120px]" />
-      <div className="pointer-events-none absolute -right-40 bottom-0 h-[480px] w-[480px] rounded-full bg-violet-200/40 blur-[120px]" />
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#080B18] p-4">
+      <div className="pointer-events-none absolute -left-40 top-0 h-[480px] w-[480px] rounded-full bg-[#8055FF]/20 blur-[120px]" />
+      <div className="pointer-events-none absolute -right-40 bottom-0 h-[480px] w-[480px] rounded-full bg-[#20D9FF]/15 blur-[120px]" />
 
       <div className="nx-panel relative w-full max-w-md">
         <div className="nx-panel-glow" />
 
         <div className="relative mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 text-base font-black text-white shadow-lg shadow-indigo-200">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#8055FF] to-[#A78BFA] text-base font-black text-white shadow-[0_0_20px_rgba(128,85,255,0.6)]">
             N
           </div>
           <div>
-            <h1 className="text-xl font-extrabold tracking-tight text-slate-900">
+            <h1 className="text-xl font-extrabold tracking-tight text-white">
               Nexus One
             </h1>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-indigo-600">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#9D8CFF]">
               Universal AI Ecosystem
             </p>
           </div>
         </div>
 
-        <h2 className="text-2xl font-extrabold tracking-tight text-slate-900">
+        <h2 className="nx-gradient-text font-display relative text-2xl font-extrabold">
           {mode === 'signin' ? 'Welcome back' : 'Create your account'}
         </h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <p className="relative mt-1 text-sm text-white/60">
           {mode === 'signin'
             ? 'Sign in with your email or mobile number and password.'
             : 'Start in under a minute.'}
         </p>
 
-        <div className="mt-5 space-y-3">
+        <div className="relative mt-5 space-y-3">
           {mode === 'signup' && (
             <>
               <input
@@ -385,7 +359,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
                 className={field}
               />
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-slate-500">
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">
                   Date of birth
                 </label>
                 <input
@@ -416,7 +390,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
         </div>
 
         {message !== '' && (
-          <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+          <p className="relative mt-3 border border-rose-400/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
             {message}
           </p>
         )}
@@ -424,7 +398,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
         <button
           onClick={mode === 'signin' ? submitSignin : submitSignup}
           disabled={loading}
-          className="nx-btn-solid mt-5 w-full"
+          className="nx-btn-solid relative mt-5 w-full"
         >
           {loading ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}
         </button>
@@ -436,7 +410,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
               setStep('form')
               setMessage('')
             }}
-            className="mt-3 w-full text-center text-sm font-medium text-indigo-600 hover:text-indigo-800"
+            className="relative mt-3 w-full text-center text-sm font-medium text-[#A78BFA] hover:text-white"
           >
             Forgot password?
           </button>
@@ -447,7 +421,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
             setMode(mode === 'signin' ? 'signup' : 'signin')
             setMessage('')
           }}
-          className="mt-3 w-full text-center text-sm text-slate-500 hover:text-slate-800"
+          className="relative mt-3 w-full text-center text-sm text-white/60 hover:text-white"
         >
           {mode === 'signin'
             ? "Don't have an account? Sign up"

@@ -2,6 +2,8 @@ import { motion } from 'framer-motion'
 
 type LandingPageProps = {
   onStart: () => void
+  onPrivacy: () => void
+  onTerms: () => void
 }
 
 const features = [
@@ -80,13 +82,13 @@ const faqs = [
   },
 ]
 
-function LandingPage({ onStart }: LandingPageProps) {
+function LandingPage({ onStart, onPrivacy, onTerms }: LandingPageProps) {
   return (
     <div className="relative h-screen overflow-y-auto bg-[#080B18] text-[#EAF0FF]">
       {/* Ambient background */}
       <div className="pointer-events-none fixed inset-0">
-        <div className="absolute -left-40 top-0 h-[600px] w-[600px] rounded-full bg-[#8055FF]/20 blur-[140px] animate-[floatSlow_12s_ease-in-out_infinite]" />
-        <div className="absolute -right-40 top-1/3 h-[500px] w-[500px] rounded-full bg-[#20D9FF]/15 blur-[140px] animate-[floatReverse_14s_ease-in-out_infinite]" />
+        <div className="absolute -left-40 top-0 h-[600px] w-[600px] rounded-full bg-[#8055FF]/20 blur-[140px] animate-[drift_12s_ease-in-out_infinite]" />
+        <div className="absolute -right-40 top-1/3 h-[500px] w-[500px] rounded-full bg-[#20D9FF]/15 blur-[140px] animate-[drift_14s_ease-in-out_infinite_reverse]" />
         <div
           className="absolute inset-0 opacity-[0.04]"
           style={{
@@ -175,7 +177,6 @@ function LandingPage({ onStart }: LandingPageProps) {
           transition={{ duration: 1, delay: 0.2 }}
           className="relative mx-auto h-[420px] w-full max-w-md"
         >
-          {/* Central orb */}
           <div className="absolute left-1/2 top-1/2 flex h-44 w-44 -translate-x-1/2 -translate-y-1/2 items-center justify-center">
             <div className="absolute inset-0 rounded-full bg-gradient-to-br from-[#8055FF]/40 to-[#20D9FF]/30 blur-2xl" />
             <div className="absolute inset-0 rounded-full border border-dashed border-[#8055FF]/40 animate-[spinSlow_20s_linear_infinite]" />
@@ -185,7 +186,6 @@ function LandingPage({ onStart }: LandingPageProps) {
             </div>
           </div>
 
-          {/* Floating glass panels */}
           <div className="nx-float left-0 top-6 w-40" style={{ animationDelay: '0.4s' }}>
             <p className="text-[10px] font-bold uppercase tracking-widest text-[#20D9FF]">
               Study Plan
@@ -333,9 +333,18 @@ function LandingPage({ onStart }: LandingPageProps) {
 
           <div className="mt-12 flex flex-wrap items-center justify-center gap-6 text-xs text-white/40">
             <span>© 2026 NEXUS ONE</span>
-            <span>Privacy</span>
-            <span>Terms</span>
-            <span>Contact</span>
+            <button onClick={onStart} className="hover:text-white">
+              Get Started
+            </button>
+            <button onClick={onPrivacy} className="hover:text-white">
+              Privacy
+            </button>
+            <button onClick={onTerms} className="hover:text-white">
+              Terms
+            </button>
+            <a href="mailto:manojdurgale2005@gmail.com" className="hover:text-white">
+              Contact
+            </a>
           </div>
         </div>
       </footer>
