@@ -5,12 +5,6 @@ import MobileShell from './components/MobileShell'
 import WelcomeBanner from './components/WelcomeBanner'
 import StatsCard from './components/StatsCard'
 import ModuleCards from './components/ModuleCards'
-import TasksCard from './components/TasksCard'
-import ExamCard from './components/ExamCard'
-import NotesCard from './components/NotesCard'
-import StudyPlanCard from './components/StudyPlanCard'
-import QuizCard from './components/QuizCard'
-import SecurityCard from './components/SecurityCard'
 import DataCard from './components/DataCard'
 import ModulePage from './components/ModulePage'
 import NexusPage from './components/NexusPage'
@@ -172,20 +166,10 @@ function App() {
         <StatsCard />
         <ModuleCards search={search} onOpen={setActive} />
 
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <TasksCard />
-          <ExamCard />
-        </div>
+        
 
         <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <NotesCard />
-          <StudyPlanCard />
-        </div>
-
-        <QuizCard />
-
-        <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-          <SecurityCard />
+          
           <DataCard />
         </div>
       </>
@@ -254,7 +238,7 @@ function App() {
             {pageContent}
           </main>
 
-          <ChatPanel />
+          <div className="hidden min-[1200px]:flex"><ChatPanel /></div>
         </div>
       </div>
     </div>

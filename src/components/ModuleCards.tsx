@@ -1,66 +1,41 @@
+type Props = { search: string; onOpen: (label: string) => void }
+
 const modules = [
-  { num: 1, icon: '🧠', name: 'NEXUS', label: 'NEXUS', text: 'Universal problem solver. Ask, plan and solve.' },
-  { num: 2, icon: '🗂️', name: 'LIFE OS', label: 'LIFE OS', text: 'Tasks, reminders, notes and goals in one place.' },
-  { num: 3, icon: '🌍', name: 'WORLD BRAIN', label: 'WORLD BRAIN', text: 'Research with sources and citations.' },
-  { num: 4, icon: '👁️', name: 'SEE AI', label: 'SEE AI', text: 'Understand images, documents and charts.' },
-  { num: 5, icon: '🎓', name: 'SKILLVERSE', label: 'SKILLVERSE', text: 'Study plans, quizzes and progress tracking.' },
-  { num: 6, icon: '🎙️', name: 'ZERO APP', label: 'ZERO APP', text: 'Voice commands and safe automation.' },
-  { num: 7, icon: '🤝', name: 'HUMAN CONNECT', label: 'HUMAN CONNECT', text: 'Find mentors, experts and teammates.' },
+  ['✦', 'NEXUS', 'Ask questions and solve problems with AI'],
+  ['🗂️', 'LIFE OS', 'Plan your tasks, notes and exams'],
+  ['🌍', 'WORLD BRAIN', 'Research any topic'],
+  ['👁️', 'SEE AI', 'Understand images and documents'],
+  ['🎓', 'SKILLVERSE', 'Study plans and quizzes'],
+  ['🎙️', 'ZERO APP', 'Control the app by voice'],
+  ['🤝', 'HUMAN CONNECT', 'Find mentors and teammates'],
+  ['🧬', 'DNA ENGINE', 'Your learning profile'],
+  ['📜', 'IP REGISTRY', 'Record projects and achievements'],
 ]
 
-type ModuleCardsProps = {
-  search: string
-  onOpen: (label: string) => void
-}
-
-function ModuleCards({ search, onOpen }: ModuleCardsProps) {
-  const text = search.trim().toLowerCase()
-  const shown = modules.filter(
-    (m) =>
-      m.name.toLowerCase().includes(text) ||
-      m.text.toLowerCase().includes(text)
-  )
+export default function ModuleCards({ search, onOpen }: Props) {
+  const q = search.trim().toLowerCase()
+  const list = modules.filter(([, name, text]) => `${name} ${text}`.toLowerCase().includes(q))
 
   return (
     <section>
-      <h3 className="mb-4 text-lg font-semibold text-purple-100">
-        Your 7 Modules
-      </h3>
-
-      {shown.length === 0 && (
-        <p className="text-sm text-purple-200/60">
-          No module matches "{search}".
-        </p>
-      )}
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {shown.map((m) => (
-          <div
-            key={m.name}
-            className="flex flex-col rounded-2xl border border-purple-400/20 bg-white/5 p-4 backdrop-blur-xl transition hover:border-purple-400/60 hover:bg-white/10"
+      <h3 className="mb-4 text-lg font-bold tracking-tight text-white">Your workspace</h3>
+      {list.length === 0 && <p className="text-sm text-white/50">No module matches your search.</p>}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 2xl:grid-cols-3">
+        {list.map(([icon, name, text]) => (
+          <button
+            key={name}
+            onClick={() => onOpen(name)}
+            className="group rounded-2xl border bg-white/[0.04] p-5 text-left backdrop-blur-xl"
           >
-            <div className="flex items-center gap-2">
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-purple-600 text-xs font-bold">
-                {m.num}
-              </span>
-              <span className="font-semibold">
-                {m.icon} {m.name}
-              </span>
-            </div>
-
-            <p className="mt-3 flex-1 text-sm text-purple-100/70">{m.text}</p>
-
-            <button
-              onClick={() => onOpen(m.label)}
-              className="mt-4 rounded-xl border border-purple-400/40 bg-purple-600/30 px-3 py-2 text-sm font-medium transition hover:bg-purple-600/60"
-            >
-              Open →
-            </button>
-          </div>
+            <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-[#d4af37]/30 to-[#8055FF]/30 text-xl">
+              {icon}
+            </span>
+            <span className="mt-4 block text-sm font-bold tracking-wide text-white">{name}</span>
+            <span className="mt-1 block text-xs text-white/60">{text}</span>
+            <span className="mt-4 block text-xs font-semibold text-[#e8cd7a]">Open →</span>
+          </button>
         ))}
       </div>
     </section>
   )
 }
-
-export default ModuleCards
