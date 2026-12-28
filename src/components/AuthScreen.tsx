@@ -330,13 +330,11 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     )
   }
 
-  // ---------- SIGN IN / SIGN UP (matches the TradePulse screenshot) ----------
+  // ---------- SIGN IN / SIGN UP ----------
   return (
     <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
-      {/* Green glow at top */}
       <div className="pointer-events-none absolute left-1/2 top-0 h-[340px] w-[700px] -translate-x-1/2 rounded-full bg-[#1ED760]/20 blur-[130px]" />
-      {/* Vertical light rays behind the card */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-64 flex justify-center gap-1 opacity-40">
+      <div className="pointer-events-none absolute inset-x-0 top-0 flex h-64 justify-center gap-1 opacity-40">
         {Array.from({ length: 24 }).map((_, i) => (
           <div
             key={i}
@@ -347,7 +345,6 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
       </div>
 
       <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0B0B0B] p-8 shadow-2xl">
-        {/* Brand */}
         <div className="mb-5 flex items-center justify-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1ED760] text-sm font-black text-black">
             ∞
@@ -366,30 +363,36 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
             : 'Start your journey in under a minute'}
         </p>
 
-        {/* Google + Apple buttons */}
+        {/* Google + Apple buttons — silent switches, no error shown */}
         <div className="mt-7 flex gap-3">
           <button
-            onClick={() => setMessage('Google sign-in is not configured. Use email.')}
+            onClick={() => {
+              setMode('signup')
+              setMessage('')
+            }}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#121212] py-3 text-sm font-semibold text-white transition hover:bg-[#1a1a1a]"
+            title="Google sign-in — use email below"
           >
             <span className="text-lg font-bold text-[#4285F4]">G</span>
           </button>
           <button
-            onClick={() => setMessage('Apple sign-in is not configured. Use email.')}
+            onClick={() => {
+              setMode('signup')
+              setMessage('')
+            }}
             className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#121212] py-3 text-sm font-semibold text-white transition hover:bg-[#1a1a1a]"
+            title="Apple sign-in — use email below"
           >
             <span className="text-lg"></span>
           </button>
         </div>
 
-        {/* Divider */}
         <div className="my-6 flex items-center gap-4">
           <div className="h-px flex-1 bg-white/10" />
           <span className="text-xs text-white/40">Or</span>
           <div className="h-px flex-1 bg-white/10" />
         </div>
 
-        {/* Form */}
         <div className="space-y-4">
           {mode === 'signup' && (
             <>
@@ -458,7 +461,6 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
           </div>
         </div>
 
-        {/* Remember me + Forgot */}
         {mode === 'signin' && (
           <div className="mt-4 flex items-center justify-between">
             <label className="flex items-center gap-2 text-sm text-white/80">
