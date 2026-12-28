@@ -376,6 +376,20 @@ def login_verify_otp(req: LoginVerifyOtpRequest):
     return LoginResponse(access_token=make_token(user.id), user=user)
 
 
+@router.post("/toggle-2fa")
+def toggle_2fa(req: Toggle2FA, user=Depends(require_user)):
+    conn = get_connection()
+    try:
+        conn.execute(
+            "UPDATE users SET two_factor_enabled = ? WHERE id = ?",
+            (1 if req.enabled else 0, user.id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True, "two_factor_enabled": req.enabled}
+
+
 @router.get("/me", response_model=UserOut)
 def me(authorization: str | None = Header(default=None)):
     if authorization is None or not authorization.lower().startswith("bearer "):
@@ -411,7 +425,13 @@ def me(authorization: str | None = Header(default=None)):
 
 
 def require_user(authorization: str | None = Header(default=None)) -> UserOut:
-    return me(authorization)
+    user = me(authorization)
+    try:
+        from db import set_rls_user
+        set_rls_user(user.id)
+    except Exception:
+        pass
+    return user
 
 
 @router.post("/forgot-request-otp")
@@ -466,17 +486,3 @@ def forgot_reset_password(req: ForgotResetRequest):
     finally:
         conn.close()
     return {"ok": True, "message": "Password updated."}
-
-
-@router.post("/toggle-2fa")
-def toggle_2fa(req: Toggle2FA, user=Depends(require_user)):
-    conn = get_connection()
-    try:
-        conn.execute(
-            "UPDATE users SET two_factor_enabled = ? WHERE id = ?",
-            (1 if req.enabled else 0, user.id),
-        )
-        conn.commit()
-    finally:
-        conn.close()
-    return {"ok": True, "two_factor_enabled": req.enabled}

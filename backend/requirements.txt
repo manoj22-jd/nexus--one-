@@ -11,3 +11,4 @@ psycopg[binary]
 razorpay
 pytest
 httpx
+pip-audit

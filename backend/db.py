@@ -250,3 +250,16 @@ def log_event(user_id: int | None, event: str, detail: str = "", ip: str = "") -
         conn.commit()
     finally:
         conn.close()
+
+
+def set_rls_user(user_id: int) -> None:
+    """Set the RLS context for the current request (Postgres only)."""
+    if not DATABASE_URL:
+        return
+    conn = get_connection()
+    try:
+        conn.execute(
+            "SELECT set_config('app.user_id', ?, false)", (str(user_id),)
+        )
+    finally:
+        conn.close()

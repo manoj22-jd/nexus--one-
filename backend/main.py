@@ -28,6 +28,7 @@ from ip import router as ip_router  # noqa: E402
 from human_connect import router as connect_router  # noqa: E402
 from billing import router as billing_router  # noqa: E402
 from chat_memory import get_history, add_message, clear_history  # noqa: E402
+from security import SecurityHeadersMiddleware  # noqa: E402
 
 API_KEY = os.getenv("GEMINI_API_KEY", "")
 MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
@@ -60,7 +61,7 @@ def check_rate(user_id: int) -> None:
 
 init_db()
 
-app = FastAPI(title="NEXUS ONE Backend", version="2.3")
+app = FastAPI(title="NEXUS ONE Backend", version="2.5")
 
 app.add_middleware(
     CORSMiddleware,
@@ -77,6 +78,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
+app.add_middleware(SecurityHeadersMiddleware)
 
 app.include_router(auth_router)
 app.include_router(tasks_router)
@@ -214,7 +217,7 @@ def health():
     return {
         "status": "ok",
         "service": "NEXUS ONE backend",
-        "version": "2.3",
+        "version": "2.5",
         "ai_configured": client is not None,
         "model": MODEL,
         "auth_configured": len(os.getenv("JWT_SECRET", "")) >= 32,
