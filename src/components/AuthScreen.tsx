@@ -17,7 +17,7 @@ type Flow = 'signin' | 'signup' | 'forgot'
 
 function AuthScreen({ onSignedIn }: AuthScreenProps) {
   const [mode, setMode] = useState<Flow>('signin')
-  const [step, setStep] = useState<'welcome' | 'form' | 'otp' | 'reset' | 'done'>('welcome')
+  const [step, setStep] = useState<'form' | 'otp' | 'reset' | 'done'>('form')
   const [name, setName] = useState('')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -26,6 +26,8 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
   const [newPassword, setNewPassword] = useState('')
   const [message, setMessage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [remember, setRemember] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
   const [otpMode, setOtpMode] = useState<'signup' | 'signin' | 'forgot'>('signup')
 
   async function post(path: string, payload: object) {
@@ -108,6 +110,13 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
       setMessage(res.body?.detail || 'Sign in failed.')
       return
     }
+    if (remember) {
+      try {
+        localStorage.setItem('nexus-one-remember', identifier.trim())
+      } catch {
+        // ignore
+      }
+    }
     onSignedIn(res.body.user, res.body.access_token)
   }
 
@@ -174,114 +183,27 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     setMessage('')
   }
 
-  function backToWelcome() {
-    setMode('signin')
-    setStep('welcome')
-    setOtp('')
-    setIdentifier('')
-    setName('')
-    setPassword('')
-    setDob('')
-    setNewPassword('')
-    setMessage('')
-  }
-
   const field =
-    'w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder-white/40 outline-none transition focus:border-[#FFB020] focus:shadow-[0_0_0_3px_rgba(255,176,32,0.18)]'
-
-  // ---------- WELCOME (matches the ChatGPT screenshot) ----------
-  if (step === 'welcome') {
-    return (
-      <div className="relative flex min-h-screen flex-col bg-[#0A4F4B]">
-        {/* Top teal area with brand */}
-        <div className="flex flex-1 items-center justify-center">
-          <h1 className="text-4xl font-bold tracking-tight text-[#FFB020]">
-            Nexus One
-            <span className="ml-2 inline-block h-4 w-4 rounded-full bg-[#FFB020] align-middle" />
-          </h1>
-        </div>
-
-        {/* Bottom sheet */}
-        <div className="rounded-t-[2rem] bg-[#050505] p-6 pb-8 shadow-2xl">
-          <div className="space-y-3">
-            <button
-              onClick={() => {
-                setMode('signup')
-                setStep('form')
-                setMessage('Apple sign-in is not configured. Please use email.')
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-black transition hover:bg-white/90"
-            >
-              Continue with Apple
-            </button>
-
-            <button
-              onClick={() => {
-                setMode('signup')
-                setStep('form')
-                setMessage('Google sign-in is not configured. Please use email.')
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2A2A2A] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#333]"
-            >
-              <span className="text-lg">G</span>
-              Continue with Google
-            </button>
-
-            <button
-              onClick={() => {
-                setMode('signup')
-                setStep('form')
-                setMessage('')
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2A2A2A] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#333]"
-            >
-              <span className="text-lg">✉</span>
-              Sign up with email
-            </button>
-
-            <button
-              onClick={() => {
-                setMode('signin')
-                setStep('form')
-                setMessage('')
-              }}
-              className="flex w-full items-center justify-center rounded-2xl border border-white/15 bg-transparent px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-white/5"
-            >
-              Log in
-            </button>
-          </div>
-
-          {message !== '' && (
-            <p className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-center text-xs text-rose-300">
-              {message}
-            </p>
-          )}
-
-          <p className="mt-6 text-center text-xs text-white/30">
-            By continuing you agree to our Terms &amp; Privacy Policy
-          </p>
-        </div>
-      </div>
-    )
-  }
+    'w-full rounded-lg border border-white/10 bg-[#121212] px-4 py-3 text-sm text-white placeholder-white/35 outline-none transition focus:border-[#1ED760] focus:shadow-[0_0_0_3px_rgba(30,215,96,0.15)]'
 
   // ---------- OTP ----------
   if (step === 'otp') {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0A4F4B] p-4">
-        <div className="w-full max-w-sm rounded-3xl bg-[#050505] p-6 shadow-2xl">
-          <h2 className="text-xl font-bold text-white">
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[#1ED760]/20 blur-[120px]" />
+        <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0B0B0B] p-8 shadow-2xl">
+          <h2 className="text-2xl font-bold text-white">
             {otpMode === 'signup' ? 'Verify your account' : otpMode === 'signin' ? 'Two-factor verification' : 'Enter reset code'}
           </h2>
-          <p className="mt-1 text-sm text-white/60">
-            Code sent to <span className="text-[#FFB020]">{identifier}</span>
+          <p className="mt-2 text-sm text-white/50">
+            Code sent to <span className="text-[#1ED760]">{identifier}</span>
           </p>
           <input
             value={otp}
             onChange={(e) => setOtp(e.target.value)}
             placeholder="000000"
             maxLength={6}
-            className={field + ' mt-4 text-center text-2xl tracking-[0.5em]'}
+            className={field + ' mt-5 text-center text-2xl tracking-[0.5em]'}
           />
           {message !== '' && (
             <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
@@ -291,13 +213,13 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
           <button
             onClick={otpMode === 'forgot' ? submitForgotOtp : submitOtp}
             disabled={loading}
-            className="mt-4 w-full rounded-xl bg-[#FFB020] py-3 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+            className="mt-5 w-full rounded-lg bg-[#1ED760] py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50"
           >
             {loading ? 'Verifying...' : otpMode === 'signup' ? 'Verify & Create Account' : otpMode === 'signin' ? 'Verify & Sign In' : 'Verify code'}
           </button>
           <button
             onClick={backToForm}
-            className="mt-3 w-full text-center text-sm text-white/60 hover:text-white"
+            className="mt-3 w-full text-center text-sm text-white/50 hover:text-white"
           >
             ← Back
           </button>
@@ -306,19 +228,20 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     )
   }
 
-  // ---------- FORGOT PASSWORD ----------
+  // ---------- FORGOT ----------
   if (mode === 'forgot') {
     if (step === 'form') {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#0A4F4B] p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-[#050505] p-6 shadow-2xl">
-            <h2 className="text-xl font-bold text-white">Reset password</h2>
-            <p className="mt-1 text-sm text-white/60">Enter your email or mobile number.</p>
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
+          <div className="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[#1ED760]/20 blur-[120px]" />
+          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0B0B0B] p-8 shadow-2xl">
+            <h2 className="text-2xl font-bold text-white">Forgot password</h2>
+            <p className="mt-2 text-sm text-white/50">Enter your email or mobile number.</p>
             <input
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="Email or mobile number"
-              className={field + ' mt-4'}
+              placeholder="Enter Email ID"
+              className={field + ' mt-5'}
             />
             {message !== '' && (
               <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
@@ -328,15 +251,19 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
             <button
               onClick={submitForgotRequest}
               disabled={loading}
-              className="mt-4 w-full rounded-xl bg-[#FFB020] py-3 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+              className="mt-5 w-full rounded-lg bg-[#1ED760] py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50"
             >
               {loading ? 'Sending...' : 'Send reset code'}
             </button>
             <button
-              onClick={backToWelcome}
-              className="mt-3 w-full text-center text-sm text-white/60 hover:text-white"
+              onClick={() => {
+                setMode('signin')
+                setStep('form')
+                setMessage('')
+              }}
+              className="mt-3 w-full text-center text-sm text-white/50 hover:text-white"
             >
-              ← Back
+              ← Back to sign in
             </button>
           </div>
         </div>
@@ -345,15 +272,16 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
 
     if (step === 'reset') {
       return (
-        <div className="flex min-h-screen items-center justify-center bg-[#0A4F4B] p-4">
-          <div className="w-full max-w-sm rounded-3xl bg-[#050505] p-6 shadow-2xl">
-            <h2 className="text-xl font-bold text-white">New password</h2>
+        <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
+          <div className="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[#1ED760]/20 blur-[120px]" />
+          <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0B0B0B] p-8 shadow-2xl">
+            <h2 className="text-2xl font-bold text-white">New password</h2>
             <input
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="New password (8+ chars)"
-              className={field + ' mt-4'}
+              className={field + ' mt-5'}
             />
             {message !== '' && (
               <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
@@ -363,15 +291,19 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
             <button
               onClick={submitForgotReset}
               disabled={loading}
-              className="mt-4 w-full rounded-xl bg-[#FFB020] py-3 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+              className="mt-5 w-full rounded-lg bg-[#1ED760] py-3 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50"
             >
               {loading ? 'Saving...' : 'Reset password'}
             </button>
             <button
-              onClick={backToWelcome}
-              className="mt-3 w-full text-center text-sm text-white/60 hover:text-white"
+              onClick={() => {
+                setMode('signin')
+                setStep('form')
+                setMessage('')
+              }}
+              className="mt-3 w-full text-center text-sm text-white/50 hover:text-white"
             >
-              ← Back
+              ← Back to sign in
             </button>
           </div>
         </div>
@@ -379,12 +311,17 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     }
 
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#0A4F4B] p-4">
-        <div className="w-full max-w-sm rounded-3xl bg-[#050505] p-6 text-center shadow-2xl">
-          <h2 className="text-xl font-bold text-white">Password reset complete</h2>
+      <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
+        <div className="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-[#1ED760]/20 blur-[120px]" />
+        <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0B0B0B] p-8 text-center shadow-2xl">
+          <h2 className="text-2xl font-bold text-white">Password reset complete</h2>
           <button
-            onClick={backToWelcome}
-            className="mt-6 w-full rounded-xl bg-[#FFB020] py-3 text-sm font-semibold text-black transition hover:brightness-110"
+            onClick={() => {
+              setMode('signin')
+              setStep('form')
+              setMessage('')
+            }}
+            className="mt-6 w-full rounded-lg bg-[#1ED760] py-3 text-sm font-bold text-black transition hover:brightness-110"
           >
             Go to sign in
           </button>
@@ -393,73 +330,161 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     )
   }
 
-  // ---------- SIGN IN / SIGN UP FORM ----------
+  // ---------- SIGN IN / SIGN UP (matches the TradePulse screenshot) ----------
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#0A4F4B] p-4">
-      <div className="w-full max-w-sm rounded-3xl bg-[#050505] p-6 shadow-2xl">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFB020] text-base font-black text-black">
-            N
+    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[#050505] p-4">
+      {/* Green glow at top */}
+      <div className="pointer-events-none absolute left-1/2 top-0 h-[340px] w-[700px] -translate-x-1/2 rounded-full bg-[#1ED760]/20 blur-[130px]" />
+      {/* Vertical light rays behind the card */}
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-64 flex justify-center gap-1 opacity-40">
+        {Array.from({ length: 24 }).map((_, i) => (
+          <div
+            key={i}
+            className="h-full w-[2px] bg-gradient-to-b from-transparent via-[#1ED760]/50 to-transparent"
+            style={{ opacity: 0.2 + (i % 3) * 0.2 }}
+          />
+        ))}
+      </div>
+
+      <div className="relative w-full max-w-md rounded-2xl border border-white/10 bg-[#0B0B0B] p-8 shadow-2xl">
+        {/* Brand */}
+        <div className="mb-5 flex items-center justify-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1ED760] text-sm font-black text-black">
+            ∞
           </div>
-          <div>
-            <h1 className="text-lg font-extrabold text-white">Nexus One</h1>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-[#FFB020]">
-              AI Study Platform
-            </p>
-          </div>
+          <span className="text-xl font-extrabold tracking-tight text-white">
+            Nexus One
+          </span>
         </div>
 
-        <h2 className="text-xl font-bold text-white">
-          {mode === 'signin' ? 'Welcome back' : 'Create your account'}
-        </h2>
-        <p className="mt-1 text-sm text-white/60">
+        <h1 className="text-center text-3xl font-bold tracking-tight text-white">
+          {mode === 'signin' ? 'Welcome Back' : 'Create Account'}
+        </h1>
+        <p className="mt-2 text-center text-sm text-white/50">
           {mode === 'signin'
-            ? 'Sign in with your email or mobile number.'
-            : 'Start in under a minute.'}
+            ? 'Please enter your details to access dashboard'
+            : 'Start your journey in under a minute'}
         </p>
 
-        <div className="mt-5 space-y-3">
+        {/* Google + Apple buttons */}
+        <div className="mt-7 flex gap-3">
+          <button
+            onClick={() => setMessage('Google sign-in is not configured. Use email.')}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#121212] py-3 text-sm font-semibold text-white transition hover:bg-[#1a1a1a]"
+          >
+            <span className="text-lg font-bold text-[#4285F4]">G</span>
+          </button>
+          <button
+            onClick={() => setMessage('Apple sign-in is not configured. Use email.')}
+            className="flex flex-1 items-center justify-center gap-2 rounded-lg border border-white/10 bg-[#121212] py-3 text-sm font-semibold text-white transition hover:bg-[#1a1a1a]"
+          >
+            <span className="text-lg"></span>
+          </button>
+        </div>
+
+        {/* Divider */}
+        <div className="my-6 flex items-center gap-4">
+          <div className="h-px flex-1 bg-white/10" />
+          <span className="text-xs text-white/40">Or</span>
+          <div className="h-px flex-1 bg-white/10" />
+        </div>
+
+        {/* Form */}
+        <div className="space-y-4">
           {mode === 'signup' && (
             <>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Your name"
-                className={field}
-              />
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-widest text-white/50">
-                  Date of birth
+                <label className="mb-1.5 block text-sm text-white/80">
+                  Name <span className="text-rose-400">*</span>
+                </label>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="Enter your name"
+                  className={field}
+                />
+              </div>
+              <div>
+                <label className="mb-1.5 block text-sm text-white/80">
+                  Date of birth <span className="text-rose-400">*</span>
                 </label>
                 <input
                   type="date"
                   value={dob}
                   onChange={(e) => setDob(e.target.value)}
-                  className={field}
+                  className={field + ' [color-scheme:dark]'}
                 />
               </div>
             </>
           )}
-          <input
-            value={identifier}
-            onChange={(e) => setIdentifier(e.target.value)}
-            placeholder="Email or mobile number"
-            className={field}
-          />
-          <input
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && mode === 'signin') submitSignin()
-            }}
-            placeholder="Password (8+ characters)"
-            className={field}
-          />
+
+          <div>
+            <label className="mb-1.5 block text-sm text-white/80">
+              {mode === 'signup' ? 'Email or mobile' : 'E-mail Address'}{' '}
+              <span className="text-rose-400">*</span>
+            </label>
+            <input
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="Enter Email ID"
+              className={field}
+            />
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-sm text-white/80">
+              Password <span className="text-rose-400">*</span>
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && mode === 'signin') submitSignin()
+                }}
+                placeholder="Enter Password"
+                className={field + ' pr-10'}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-white/50"
+                aria-label="Toggle password visibility"
+              >
+                {showPassword ? '🙈' : '👁'}
+              </button>
+            </div>
+          </div>
         </div>
 
+        {/* Remember me + Forgot */}
+        {mode === 'signin' && (
+          <div className="mt-4 flex items-center justify-between">
+            <label className="flex items-center gap-2 text-sm text-white/80">
+              <input
+                type="checkbox"
+                checked={remember}
+                onChange={(e) => setRemember(e.target.checked)}
+                className="h-4 w-4 rounded border-white/20 bg-transparent accent-[#1ED760]"
+              />
+              Remember me
+            </label>
+            <button
+              onClick={() => {
+                setMode('forgot')
+                setStep('form')
+                setMessage('')
+              }}
+              className="text-sm font-medium text-[#1ED760] hover:underline"
+            >
+              Forgot Password?
+            </button>
+          </div>
+        )}
+
         {message !== '' && (
-          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
+          <p className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-300">
             {message}
           </p>
         )}
@@ -467,30 +492,27 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
         <button
           onClick={mode === 'signin' ? submitSignin : submitSignup}
           disabled={loading}
-          className="mt-5 w-full rounded-xl bg-[#FFB020] py-3 text-sm font-semibold text-black transition hover:brightness-110 disabled:opacity-50"
+          className="mt-6 w-full rounded-lg bg-[#1ED760] py-3.5 text-sm font-bold text-black transition hover:brightness-110 disabled:opacity-50"
         >
-          {loading ? 'Please wait...' : mode === 'signin' ? 'Sign in' : 'Create account'}
+          {loading
+            ? 'Please wait...'
+            : mode === 'signin'
+              ? 'Sign in'
+              : 'Create account'}
         </button>
 
-        {mode === 'signin' && (
+        <p className="mt-5 text-center text-sm text-white/60">
+          {mode === 'signin' ? "Don't have an account yet? " : 'Already have an account? '}
           <button
             onClick={() => {
-              setMode('forgot')
-              setStep('form')
+              setMode(mode === 'signin' ? 'signup' : 'signin')
               setMessage('')
             }}
-            className="mt-3 w-full text-center text-sm font-medium text-[#FFB020] hover:text-white"
+            className="font-semibold text-[#1ED760] hover:underline"
           >
-            Forgot password?
+            {mode === 'signin' ? 'Sign Up' : 'Sign In'}
           </button>
-        )}
-
-        <button
-          onClick={backToWelcome}
-          className="mt-3 w-full text-center text-sm text-white/60 hover:text-white"
-        >
-          ← Back to welcome
-        </button>
+        </p>
       </div>
     </div>
   )
