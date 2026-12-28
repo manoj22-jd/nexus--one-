@@ -15,6 +15,15 @@ if DATABASE_URL:
 
 NOW_TEXT = "DEFAULT to_char(now() AT TIME ZONE 'utc', 'YYYY-MM-DD HH24:MI:SS')"
 
+# Holds the currently authenticated user's id for RLS
+_current_user_id: int | None = None
+
+
+def set_current_user(user_id: int | None) -> None:
+    """Called by auth.require_user — sets the active user for RLS."""
+    global _current_user_id
+    _current_user_id = user_id
+
 
 class Row(tuple):
     def __new__(cls, names, values):
@@ -124,8 +133,19 @@ class _Connection:
 
 
 def get_connection():
+    """Return a database connection with RLS context applied."""
     if DATABASE_URL:
-        return _Connection()
+        conn = _Connection()
+        if _current_user_id is not None:
+            try:
+                conn.execute(
+                    "SELECT set_config('app.user_id', ?, false)",
+                    (str(_current_user_id),),
+                )
+            except Exception:
+                pass
+        return conn
+
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
@@ -248,18 +268,5 @@ def log_event(user_id: int | None, event: str, detail: str = "", ip: str = "") -
             (user_id, event, detail, ip),
         )
         conn.commit()
-    finally:
-        conn.close()
-
-
-def set_rls_user(user_id: int) -> None:
-    """Set the RLS context for the current request (Postgres only)."""
-    if not DATABASE_URL:
-        return
-    conn = get_connection()
-    try:
-        conn.execute(
-            "SELECT set_config('app.user_id', ?, false)", (str(user_id),)
-        )
     finally:
         conn.close()

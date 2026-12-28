@@ -427,8 +427,8 @@ def me(authorization: str | None = Header(default=None)):
 def require_user(authorization: str | None = Header(default=None)) -> UserOut:
     user = me(authorization)
     try:
-        from db import set_rls_user
-        set_rls_user(user.id)
+        from db import set_current_user
+        set_current_user(user.id)
     except Exception:
         pass
     return user
