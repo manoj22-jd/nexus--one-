@@ -400,11 +400,11 @@ def vision_analyze(req: VisionRequest, user=Depends(require_user)):
 def security_status(user=Depends(require_user)):
     return SecurityStatusResponse(
         per_account_separation=True,
-        two_step_verification=False,
+        two_step_verification=user.two_factor_enabled,
         encryption_at_rest=False,
         details={
             "per_account_separation": "Tasks, notes and exams are isolated per user ID in the database.",
-            "two_step_verification": "Email OTP is used for sign-up and password reset, not for every sign-in.",
+            "two_step_verification": "A one-time code is used for sign-up and password reset. At sign-in it is required only if you turn on two-factor.",
             "encryption_at_rest": "The sign-in token is kept in browser session storage without encryption. The app does not encrypt database rows.",
         },
     )
