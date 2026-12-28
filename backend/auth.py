@@ -152,9 +152,9 @@ def _lookup_user(identifier: str):
         conn.close()
 
 
-def _otp_key(identifier: str) -> str:
+def _otp_key(identifier: str, purpose: str) -> str:
     kind, value = normalize_identifier(identifier)
-    return f"{kind}:{value}"
+    return f"{purpose}:{kind}:{value}"
 
 
 def _send_otp(identifier: str, code: str) -> None:
@@ -207,7 +207,7 @@ def register_request_otp(req: RegisterOtpRequest):
         raise HTTPException(status_code=409, detail="An account with these details already exists")
 
     try:
-        key = _otp_key(req.identifier)
+        key = _otp_key(req.identifier, "signup")
         code = store_otp(key)
     except RuntimeError as e:
         raise HTTPException(status_code=429, detail=str(e))
@@ -231,7 +231,7 @@ def register_request_otp(req: RegisterOtpRequest):
 
 @router.post("/verify-otp", response_model=VerifyOtpResponse)
 def verify_otp_and_register(req: VerifyOtpRequest):
-    key = _otp_key(req.identifier)
+    key = _otp_key(req.identifier, "signup")
     ok, msg = verify_otp(key, req.otp)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
@@ -296,9 +296,12 @@ def login_direct(req: LoginDirectRequest, request: Request):
     fails.pop(key, None)
 
     if row["two_factor_enabled"]:
-        otp_key = _otp_key(req.identifier)
-        code = store_otp(otp_key)
-        _send_otp(req.identifier, code)
+        otp_key = _otp_key(req.identifier, "login")
+        try:
+            code = store_otp(otp_key)
+            _send_otp(req.identifier, code)
+        except Exception as e:
+            raise HTTPException(status_code=503, detail=f"Could not send code: {e}")
         return JSONResponse(
             status_code=202,
             content={"otp_required": True, "message": "Two-factor code sent."},
@@ -338,7 +341,7 @@ def login_request_otp(req: LoginOtpRequest, request: Request):
         raise HTTPException(status_code=401, detail="Wrong identifier or password")
 
     fails.pop(key, None)
-    otp_key = _otp_key(req.identifier)
+    otp_key = _otp_key(req.identifier, "login")
     try:
         code = store_otp(otp_key)
     except RuntimeError as e:
@@ -355,7 +358,7 @@ def login_request_otp(req: LoginOtpRequest, request: Request):
 
 @router.post("/login-verify-otp", response_model=LoginResponse)
 def login_verify_otp(req: LoginVerifyOtpRequest):
-    key = _otp_key(req.identifier)
+    key = _otp_key(req.identifier, "login")
     ok, msg = verify_otp(key, req.otp)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
@@ -426,7 +429,7 @@ def forgot_request_otp(req: ForgotOtpRequest):
     if row is None:
         raise HTTPException(status_code=404, detail="No account found")
 
-    otp_key = _otp_key(req.identifier)
+    otp_key = _otp_key(req.identifier, "reset")
     try:
         code = store_otp(otp_key)
     except RuntimeError as e:
@@ -446,7 +449,7 @@ def forgot_verify_otp(req: ForgotVerifyRequest):
     row = _lookup_user(req.identifier)
     if row is None:
         raise HTTPException(status_code=404, detail="No account found")
-    ok, msg = verify_otp(_otp_key(req.identifier), req.otp, consume=False)
+    ok, msg = verify_otp(_otp_key(req.identifier, "reset"), req.otp, consume=False)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
     return {"ok": True, "message": "Reset code verified."}
@@ -457,7 +460,7 @@ def forgot_reset_password(req: ForgotResetRequest):
     row = _lookup_user(req.identifier)
     if row is None:
         raise HTTPException(status_code=404, detail="No account found")
-    ok, msg = verify_otp(_otp_key(req.identifier), req.otp)
+    ok, msg = verify_otp(_otp_key(req.identifier, "reset"), req.otp)
     if not ok:
         raise HTTPException(status_code=400, detail=msg)
 

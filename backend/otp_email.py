@@ -82,7 +82,7 @@ def _send_sync(to_email: str, code: str) -> None:
 
     if not api_key or not from_email:
         print("[OTP] FAILED: BREVO_API_KEY or EMAIL_FROM is missing", flush=True)
-        return
+        raise RuntimeError("Email is not set up on the server")
 
     text = (
         f"Your NEXUS ONE verification code is: {code}\n\n"
@@ -114,10 +114,12 @@ def _send_sync(to_email: str, code: str) -> None:
     except urllib.error.HTTPError as e:
         detail = e.read().decode("utf-8", "replace")
         print(f"[OTP] BREVO FAILED: {e.code} {detail}", flush=True)
+        raise RuntimeError("The email service rejected the message")
     except Exception as e:
         print(f"[OTP] SEND FAILED: {type(e).__name__}: {e}", flush=True)
+        raise RuntimeError("Could not reach the email service")
 
 
 def send_otp_email(to_email: str, code: str) -> None:
     """Send OTP email in background so API response is instant."""
-    threading.Thread(target=_send_sync, args=(to_email, code), daemon=True).start()
+    _send_sync(to_email, code)

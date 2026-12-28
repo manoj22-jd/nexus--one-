@@ -92,9 +92,12 @@ function App() {
       headers: { Authorization: 'Bearer ' + token },
       signal: controller.signal,
     })
-      .then((response) => (response.ok ? response.json() : Promise.reject()))
+      .then((response) => {
+        if (response.status === 401) clearToken()
+        return response.ok ? response.json() : Promise.reject()
+      })
       .then((data) => setUser(data))
-      .catch(() => clearToken())
+      .catch(() => {})
       .finally(() => {
         clearTimeout(timer)
         clearTimeout(timer2)

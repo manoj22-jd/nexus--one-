@@ -67,7 +67,7 @@ function ChatPanel() {
           if (piece === '[stream-error]') {
             current += '\n[Stream error]'
           } else {
-            current += piece
+            try { current += JSON.parse(piece) } catch { current += piece }
           }
           setMessages((old) => {
             const copy = [...old]

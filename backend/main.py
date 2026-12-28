@@ -1,4 +1,5 @@
 import base64
+import json
 import logging
 import os
 import time
@@ -260,7 +261,7 @@ def chat_stream(req: ChatRequest, user=Depends(require_user)):
                 piece = chunk.text or ""
                 if piece:
                     full += piece
-                    yield f"data: {piece}\n\n"
+                    yield f"data: {json.dumps(piece)}\n\n"
         except Exception as e:
             logger.error("Streaming failed: %s", e)
             yield "data: [stream-error]\n\n"
@@ -268,7 +269,7 @@ def chat_stream(req: ChatRequest, user=Depends(require_user)):
             add_message(user.id, "user", message)
             if full:
                 add_message(user.id, "model", full)
-            yield "data: [DONE]\n\n"
+        yield "data: [DONE]\n\n"
 
     return StreamingResponse(event_stream(), media_type="text/event-stream")
 
