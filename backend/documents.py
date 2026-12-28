@@ -33,8 +33,8 @@ def list_documents(user=Depends(require_user)):
 
 
 @router.post("/upload", response_model=DocumentOut, status_code=201)
-async def upload_document(file: UploadFile = File(...), user=Depends(require_user)):
-    raw = await file.read()
+def upload_document(file: UploadFile = File(...), user=Depends(require_user)):
+    raw = file.file.read(15 * 1024 * 1024 + 1)
     if len(raw) > 15 * 1024 * 1024:
         raise HTTPException(status_code=400, detail="File too large (max 15 MB)")
 
@@ -91,7 +91,9 @@ class AskDocRequest(BaseModel):
 
 @router.post("/ask")
 def ask_document(req: AskDocRequest, user=Depends(require_user)):
-    from main import ask_gemini
+    from main import ask_gemini, check_rate
+
+    check_rate(user.id)
 
     conn = get_connection()
     try:
@@ -129,7 +131,9 @@ class DocStudyPlanResponse(BaseModel):
 
 @router.post("/study-plan-from-doc", response_model=DocStudyPlanResponse)
 def study_plan_from_doc(req: DocStudyPlanRequest, user=Depends(require_user)):
-    from main import ask_gemini
+    from main import ask_gemini, check_rate
+
+    check_rate(user.id)
 
     conn = get_connection()
     try:
