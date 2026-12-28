@@ -342,7 +342,7 @@ def research(req: ResearchRequest, user=Depends(require_user)):
     check_rate(user.id)
 
     results = search_web(req.query.strip(), limit=5)
-    sources = [f"{r['title']} — {r['url']}" for r in results]
+    sources = [f"{r['title']} - {r['url']}" for r in results]
 
     if results:
         context = "\n".join(f"- {r['title']}: {r['url']}" for r in results)
@@ -400,12 +400,12 @@ def vision_analyze(req: VisionRequest, user=Depends(require_user)):
 def security_status(user=Depends(require_user)):
     return SecurityStatusResponse(
         per_account_separation=True,
-        two_step_verification=True,
-        encryption_at_rest=True,
+        two_step_verification=False,
+        encryption_at_rest=False,
         details={
             "per_account_separation": "Tasks, notes and exams are isolated per user ID in the database.",
-            "two_step_verification": "Email OTP is required for sign-up and password reset. Sign-in uses email/mobile and password only.",
-            "encryption_at_rest": "Saved browser data (notes draft, tokens) is encrypted with AES-GCM via the Web Crypto API. Database rows are not encrypted at rest.",
+            "two_step_verification": "Email OTP is used for sign-up and password reset, not for every sign-in.",
+            "encryption_at_rest": "The sign-in token is kept in browser session storage without encryption. The app does not encrypt database rows.",
         },
     )
 
@@ -494,6 +494,7 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
             "world brain": "WORLD BRAIN", "see ai": "SEE AI",
             "skillverse": "SKILLVERSE", "zero app": "ZERO APP",
             "human connect": "HUMAN CONNECT", "security": "Security", "settings": "Settings",
+            "billing": "Billing", "dna engine": "DNA ENGINE", "ip registry": "IP REGISTRY",
         }
         t = aliases.get(target.lower(), target)
         return AgentResponse(
@@ -504,7 +505,7 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
         "You are a command classifier. Return ONLY valid JSON, nothing else. "
         "Allowed actions: navigate, add_task, add_note, add_exam, chat.\n"
         "Schema: {\"action\": string, \"target\": string|null, \"payload\": object|null, \"reply\": string}\n"
-        "- navigate: target must be one of Home, NEXUS, LIFE OS, WORLD BRAIN, SEE AI, SKILLVERSE, ZERO APP, HUMAN CONNECT, Security, Settings\n"
+        "- navigate: target must be one of Home, NEXUS, LIFE OS, WORLD BRAIN, SEE AI, SKILLVERSE, ZERO APP, HUMAN CONNECT, DNA ENGINE, IP REGISTRY, Billing, Security, Settings\n"
         "- add_task: payload {\"text\": \"...\"}\n"
         "- add_note: payload {\"text\": \"...\"}\n"
         "- add_exam: payload {\"subject\": \"...\", \"exam_date\": \"YYYY-MM-DD\"}\n"
