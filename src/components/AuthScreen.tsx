@@ -17,7 +17,7 @@ type Flow = 'signin' | 'signup' | 'forgot'
 
 function AuthScreen({ onSignedIn }: AuthScreenProps) {
   const [mode, setMode] = useState<Flow>('signin')
-  const [step, setStep] = useState<'form' | 'otp' | 'reset' | 'done'>('form')
+  const [step, setStep] = useState<'welcome' | 'form' | 'otp' | 'reset' | 'done'>('welcome')
   const [name, setName] = useState('')
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
@@ -176,9 +176,12 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
 
   function backToWelcome() {
     setMode('signin')
-    setStep('form')
+    setStep('welcome')
     setOtp('')
     setIdentifier('')
+    setName('')
+    setPassword('')
+    setDob('')
     setNewPassword('')
     setMessage('')
   }
@@ -186,7 +189,83 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
   const field =
     'w-full rounded-xl border border-white/15 bg-white/[0.06] px-4 py-3 text-sm text-white placeholder-white/40 outline-none transition focus:border-[#FFB020] focus:shadow-[0_0_0_3px_rgba(255,176,32,0.18)]'
 
-  // OTP step
+  // ---------- WELCOME (matches the ChatGPT screenshot) ----------
+  if (step === 'welcome') {
+    return (
+      <div className="relative flex min-h-screen flex-col bg-[#0A4F4B]">
+        {/* Top teal area with brand */}
+        <div className="flex flex-1 items-center justify-center">
+          <h1 className="text-4xl font-bold tracking-tight text-[#FFB020]">
+            Nexus One
+            <span className="ml-2 inline-block h-4 w-4 rounded-full bg-[#FFB020] align-middle" />
+          </h1>
+        </div>
+
+        {/* Bottom sheet */}
+        <div className="rounded-t-[2rem] bg-[#050505] p-6 pb-8 shadow-2xl">
+          <div className="space-y-3">
+            <button
+              onClick={() => {
+                setMode('signup')
+                setStep('form')
+                setMessage('Apple sign-in is not configured. Please use email.')
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-black transition hover:bg-white/90"
+            >
+              Continue with Apple
+            </button>
+
+            <button
+              onClick={() => {
+                setMode('signup')
+                setStep('form')
+                setMessage('Google sign-in is not configured. Please use email.')
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2A2A2A] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#333]"
+            >
+              <span className="text-lg">G</span>
+              Continue with Google
+            </button>
+
+            <button
+              onClick={() => {
+                setMode('signup')
+                setStep('form')
+                setMessage('')
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2A2A2A] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#333]"
+            >
+              <span className="text-lg">✉</span>
+              Sign up with email
+            </button>
+
+            <button
+              onClick={() => {
+                setMode('signin')
+                setStep('form')
+                setMessage('')
+              }}
+              className="flex w-full items-center justify-center rounded-2xl border border-white/15 bg-transparent px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-white/5"
+            >
+              Log in
+            </button>
+          </div>
+
+          {message !== '' && (
+            <p className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-center text-xs text-rose-300">
+              {message}
+            </p>
+          )}
+
+          <p className="mt-6 text-center text-xs text-white/30">
+            By continuing you agree to our Terms &amp; Privacy Policy
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // ---------- OTP ----------
   if (step === 'otp') {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#0A4F4B] p-4">
@@ -227,7 +306,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     )
   }
 
-  // Forgot password steps
+  // ---------- FORGOT PASSWORD ----------
   if (mode === 'forgot') {
     if (step === 'form') {
       return (
@@ -314,79 +393,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
     )
   }
 
-  // Welcome screen — matches the screenshot
-  if (step === 'form' && mode === 'signin' && identifier === '' && password === '') {
-    return (
-      <div className="relative flex min-h-screen flex-col bg-[#0A4F4B]">
-        {/* Top teal area with logo */}
-        <div className="flex flex-1 items-center justify-center">
-          <h1 className="text-4xl font-bold tracking-tight text-[#FFB020]">
-            Nexus One
-            <span className="ml-2 inline-block h-4 w-4 rounded-full bg-[#FFB020] align-middle" />
-          </h1>
-        </div>
-
-        {/* Bottom sheet with auth buttons */}
-        <div className="rounded-t-[2rem] bg-[#050505] p-6 pb-8 shadow-2xl">
-          <div className="space-y-3">
-            {/* Continue with Apple */}
-            <button
-              onClick={() => setMessage('Apple sign-in is not configured. Please use email.')}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-black transition hover:bg-white/90"
-            >
-              <span className="text-lg"></span>
-              Continue with Apple
-            </button>
-
-            {/* Continue with Google */}
-            <button
-              onClick={() => setMessage('Google sign-in is not configured. Please use email.')}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2A2A2A] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#333]"
-            >
-              <span className="text-lg">G</span>
-              Continue with Google
-            </button>
-
-            {/* Sign up with email */}
-            <button
-              onClick={() => {
-                setMode('signup')
-                setMessage('')
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#2A2A2A] px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-[#333]"
-            >
-              <span className="text-lg">✉</span>
-              Sign up with email
-            </button>
-
-            {/* Log in */}
-            <button
-              onClick={() => {
-                setMode('signin')
-                setIdentifier('x')
-                setMessage('')
-              }}
-              className="flex w-full items-center justify-center rounded-2xl border border-white/15 bg-transparent px-4 py-3.5 text-sm font-semibold text-white transition hover:bg-white/5"
-            >
-              Log in
-            </button>
-          </div>
-
-          {message !== '' && (
-            <p className="mt-4 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-center text-xs text-rose-300">
-              {message}
-            </p>
-          )}
-
-          <p className="mt-6 text-center text-xs text-white/30">
-            By continuing you agree to our Terms & Privacy Policy
-          </p>
-        </div>
-      </div>
-    )
-  }
-
-  // Sign in / Sign up form
+  // ---------- SIGN IN / SIGN UP FORM ----------
   return (
     <div className="flex min-h-screen items-center justify-center bg-[#0A4F4B] p-4">
       <div className="w-full max-w-sm rounded-3xl bg-[#050505] p-6 shadow-2xl">
@@ -406,7 +413,9 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
           {mode === 'signin' ? 'Welcome back' : 'Create your account'}
         </h2>
         <p className="mt-1 text-sm text-white/60">
-          {mode === 'signin' ? 'Sign in with your email or mobile number.' : 'Start in under a minute.'}
+          {mode === 'signin'
+            ? 'Sign in with your email or mobile number.'
+            : 'Start in under a minute.'}
         </p>
 
         <div className="mt-5 space-y-3">
@@ -432,7 +441,7 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
             </>
           )}
           <input
-            value={identifier === 'x' ? '' : identifier}
+            value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
             placeholder="Email or mobile number"
             className={field}
@@ -477,16 +486,10 @@ function AuthScreen({ onSignedIn }: AuthScreenProps) {
         )}
 
         <button
-          onClick={() => {
-            setMode(mode === 'signin' ? 'signup' : 'signin')
-            setMessage('')
-            setIdentifier('')
-          }}
+          onClick={backToWelcome}
           className="mt-3 w-full text-center text-sm text-white/60 hover:text-white"
         >
-          {mode === 'signin'
-            ? "Don't have an account? Sign up"
-            : 'Already have an account? Sign in'}
+          ← Back to welcome
         </button>
       </div>
     </div>
