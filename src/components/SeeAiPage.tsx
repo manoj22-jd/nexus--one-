@@ -22,6 +22,8 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
   const [voiceName, setVoiceName] = useState('')
   const fileInputRef = useRef<HTMLInputElement | null>(null)
   const voicesRef = useRef<SpeechSynthesisVoice[]>([])
+  const speechRun = useRef(0)
+  const requestRun = useRef(0)
 
   // ---- Load voices ----
   useEffect(() => {
@@ -61,6 +63,7 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
     if (!('speechSynthesis' in window)) return
 
     window.speechSynthesis.cancel()
+    const run = ++speechRun.current
     setSpeaking(true)
 
     const cleaned = cleanForSpeech(text)
@@ -86,6 +89,7 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
     let i = 0
 
     function next() {
+      if (run !== speechRun.current) return
       if (i >= chunks.length) {
         setSpeaking(false)
         return
@@ -109,6 +113,7 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
   }
 
   function stopSpeaking() {
+    speechRun.current++
     if ('speechSynthesis' in window) window.speechSynthesis.cancel()
     setSpeaking(false)
   }
@@ -117,6 +122,11 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
     setError('')
     setAnswer('')
     if (file === null) return
+    requestRun.current++
+    setLoading(false)
+    setImageBase64('')
+    setImagePreview('')
+    stopSpeaking()
     if (!file.type.startsWith('image/')) {
       setError('Please pick an image file (PNG, JPG, WebP, etc.).')
       return
@@ -140,6 +150,8 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
   }
 
   function clearImage() {
+    requestRun.current++
+    setLoading(false)
     setImagePreview('')
     setImageBase64('')
     setFileName('')
@@ -158,6 +170,7 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
     setAnswer('')
     setLoading(true)
     stopSpeaking()
+    const request = ++requestRun.current
 
     try {
       const token = sessionStorage.getItem('nexus-one-token')
@@ -174,6 +187,7 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
         }),
       })
       const data = await response.json().catch(() => null)
+      if (request !== requestRun.current) return
       if (!response.ok) {
         setError(data?.detail || 'Request failed (' + response.status + ')')
         return
@@ -181,14 +195,17 @@ function SeeAiPage({ onBack }: SeeAiPageProps) {
       setAnswer(data.answer)
       speak(data.answer)
     } catch {
+      if (request !== requestRun.current) return
       setError('Could not reach the backend. Is it running on port 8000?')
     } finally {
-      setLoading(false)
+      if (request === requestRun.current) setLoading(false)
     }
   }
 
   useEffect(() => {
     return () => {
+      speechRun.current++
+      requestRun.current++
       if ('speechSynthesis' in window) window.speechSynthesis.cancel()
     }
   }, [])
