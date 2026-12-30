@@ -27,7 +27,6 @@ from system import router as system_router  # noqa: E402
 from dna import router as dna_router  # noqa: E402
 from ip import router as ip_router  # noqa: E402
 from human_connect import router as connect_router  # noqa: E402
-from billing import router as billing_router  # noqa: E402
 from chat_memory import get_history, add_message, clear_history  # noqa: E402
 from security import SecurityHeadersMiddleware  # noqa: E402
 
@@ -91,7 +90,6 @@ app.include_router(system_router)
 app.include_router(dna_router)
 app.include_router(ip_router)
 app.include_router(connect_router)
-app.include_router(billing_router)
 
 
 class ChatRequest(BaseModel):
