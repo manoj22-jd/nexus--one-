@@ -517,7 +517,7 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
             "world brain": "WORLD BRAIN", "see ai": "SEE AI",
             "skillverse": "SKILLVERSE", "zero app": "ZERO APP",
             "human connect": "HUMAN CONNECT", "security": "Security", "settings": "Settings",
-            "billing": "Billing", "dna engine": "DNA ENGINE", "ip registry": "IP REGISTRY",
+            "dna engine": "DNA ENGINE", "ip registry": "IP REGISTRY",
         }
         t = aliases.get(target.lower(), target)
         return AgentResponse(
@@ -528,7 +528,7 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
         "You are a command classifier. Return ONLY valid JSON, nothing else. "
         "Allowed actions: navigate, add_task, add_note, add_exam, chat.\n"
         "Schema: {\"action\": string, \"target\": string|null, \"payload\": object|null, \"reply\": string}\n"
-        "- navigate: target must be one of Home, NEXUS, LIFE OS, WORLD BRAIN, SEE AI, SKILLVERSE, ZERO APP, HUMAN CONNECT, DNA ENGINE, IP REGISTRY, Billing, Security, Settings\n"
+        "- navigate: target must be one of Home, NEXUS, LIFE OS, WORLD BRAIN, SEE AI, SKILLVERSE, ZERO APP, HUMAN CONNECT, DNA ENGINE, IP REGISTRY, Security, Settings\n"
         "- add_task: payload {\"text\": \"...\"}\n"
         "- add_note: payload {\"text\": \"...\"}\n"
         "- add_exam: payload {\"subject\": \"...\", \"exam_date\": \"YYYY-MM-DD\"}\n"

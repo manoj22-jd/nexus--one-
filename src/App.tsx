@@ -16,7 +16,6 @@ import ZeroAppPage from './components/ZeroAppPage'
 import HumanConnectPage from './components/HumanConnectPage'
 import DnaEnginePage from './components/DnaEnginePage'
 import IpRegistryPage from './components/IpRegistryPage'
-import BillingPage from './components/BillingPage'
 import SecurityPage from './components/SecurityPage'
 import SettingsPage from './components/SettingsPage'
 import ChatPanel from './components/ChatPanel'
@@ -195,8 +194,6 @@ function App() {
       <DnaEnginePage onBack={() => setActive('Home')} />
     ) : active === 'IP REGISTRY' ? (
       <IpRegistryPage onBack={() => setActive('Home')} />
-    ) : active === 'Billing' ? (
-      <BillingPage onBack={() => setActive('Home')} />
     ) : active === 'Security' ? (
       <SecurityPage onBack={() => setActive('Home')} />
     ) : active === 'Settings' ? (

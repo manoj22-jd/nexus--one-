@@ -23,7 +23,6 @@ const drawerItems = [
   { icon: '🤝', label: 'HUMAN CONNECT' },
   { icon: '🧬', label: 'DNA ENGINE' },
   { icon: '📜', label: 'IP REGISTRY' },
-  { icon: '💳', label: 'Billing' },
   { icon: '🛡️', label: 'Security' },
 ]
 
