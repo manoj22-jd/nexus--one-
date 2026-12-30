@@ -229,7 +229,7 @@ def check_password(identifier: str, password: str, request: Request):
 def check_code(identifier: str, purpose: str, code: str, consume: bool = True) -> None:
     ok, msg = verify_otp(_otp_key(identifier, purpose), code, consume=consume)
     if not ok:
-        raise HTTPException(status_code=400, detail=msg)
+        raise HTTPException(status_code=400, detail="Incorrect or expired code." if purpose == "reset" else msg)
 
 
 @router.post("/register-request-otp")
@@ -405,27 +405,24 @@ async def require_user(authorization: str | None = Header(default=None)) -> User
 
 @router.post("/forgot-request-otp")
 def forgot_request_otp(req: ForgotOtpRequest):
-    if _lookup_user(req.identifier) is None:
-        raise HTTPException(status_code=404, detail="No account found")
-    issue_code(req.identifier, "reset")
+    if _lookup_user(req.identifier) is not None:
+        issue_code(req.identifier, "reset")
     kind, _ = normalize_identifier(req.identifier)
-    return {"ok": True, "channel": kind, "message": "Reset code sent."}
+    return {"ok": True, "channel": kind, "message": "If an account exists, a reset code has been sent."}
 
 
 @router.post("/forgot-verify-otp")
 def forgot_verify_otp(req: ForgotVerifyRequest):
-    if _lookup_user(req.identifier) is None:
-        raise HTTPException(status_code=404, detail="No account found")
     check_code(req.identifier, "reset", req.otp, consume=False)
     return {"ok": True, "message": "Reset code verified."}
 
 
 @router.post("/forgot-reset-password")
 def forgot_reset_password(req: ForgotResetRequest):
+    check_code(req.identifier, "reset", req.otp)
     row = _lookup_user(req.identifier)
     if row is None:
         raise HTTPException(status_code=404, detail="No account found")
-    check_code(req.identifier, "reset", req.otp)
 
     conn = get_connection()
     try:

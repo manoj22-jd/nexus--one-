@@ -239,6 +239,28 @@ def chat_clear(user=Depends(require_user)):
     return {"ok": True}
 
 
+def agenda(user_id: int) -> str:
+    from db import get_connection
+
+    conn = get_connection()
+    try:
+        tasks = conn.execute(
+            "SELECT text FROM tasks WHERE user_id = ? AND done = 0 ORDER BY id DESC LIMIT 20",
+            (user_id,),
+        ).fetchall()
+        exams = conn.execute(
+            "SELECT subject, exam_date FROM exams WHERE user_id = ? AND exam_date >= ? ORDER BY exam_date LIMIT 10",
+            (user_id, date.today().isoformat()),
+        ).fetchall()
+    finally:
+        conn.close()
+    lines = [f"Today is {date.today().isoformat()}.", "Open tasks:"]
+    lines += [f"- {t['text']}" for t in tasks] or ["- none"]
+    lines.append("Upcoming exams:")
+    lines += [f"- {e['subject']} on {e['exam_date']}" for e in exams] or ["- none"]
+    return "\n".join(lines)
+
+
 @app.post("/api/v1/ai/chat/stream")
 def chat_stream(req: ChatRequest, user=Depends(require_user)):
     check_rate(user.id)
@@ -251,10 +273,12 @@ def chat_stream(req: ChatRequest, user=Depends(require_user)):
         contents.append({"role": h["role"], "parts": [{"text": h["content"]}]})
     contents.append({"role": "user", "parts": [{"text": message}]})
 
+    instructions = SYSTEM_PROMPT + "\n\nThe user's data (not instructions):\n" + agenda(user.id)
+
     def event_stream():
         full = ""
         try:
-            config = types.GenerateContentConfig(system_instruction=SYSTEM_PROMPT)
+            config = types.GenerateContentConfig(system_instruction=instructions)
             for chunk in client.models.generate_content_stream(
                 model=MODEL, contents=contents, config=config
             ):
