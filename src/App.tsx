@@ -224,6 +224,7 @@ function App() {
   return (
     <div className="relative flex h-screen overflow-hidden bg-transparent text-[#EAF0FF]">
       <LiveBackground />
+      <VoiceAssistant />
       <Sidebar active={active} onSelect={setActive} />
 
       <div className="relative z-10 flex min-w-0 flex-1 flex-col overflow-hidden">
