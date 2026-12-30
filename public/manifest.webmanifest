@@ -1,0 +1,4 @@
+{"name": "Nexus One", "short_name": "Nexus One", "start_url": "/", "display": "standalone",
+"background_color": "#050505", "theme_color": "#8055FF", "icons": [
+{"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
+{"src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml"}]}

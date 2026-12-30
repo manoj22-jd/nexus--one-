@@ -547,3 +547,7 @@ def agent_action(req: AgentRequest, user=Depends(require_user)):
             payload=None,
             reply=ask_gemini(req.prompt.strip()),
         )
+
+from voice import router as voice_router  # noqa: E402
+
+app.include_router(voice_router)

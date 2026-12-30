@@ -24,6 +24,7 @@ import AuthScreen from './components/AuthScreen'
 import LandingPage from './components/LandingPage'
 import LiveBackground from './components/LiveBackground'
 import { PrivacyPage, TermsPage } from './components/LegalPages'
+import VoiceAssistant from './components/VoiceAssistant'
 import type { User } from './components/AuthScreen'
 
 const TOKEN_KEY = 'nexus-one-token'
@@ -209,6 +210,7 @@ function App() {
       <div className="relative h-screen overflow-hidden bg-transparent">
         <LiveBackground />
         <div className="relative z-10 h-full">
+          <VoiceAssistant />
           <MobileShell
             active={active}
             onSelect={setActive}
